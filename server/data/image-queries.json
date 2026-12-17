@@ -1,0 +1,717 @@
+{
+  "Ayasofya": {
+    "hero": "Hagia Sophia Istanbul exterior wide angle minarets dome blue sky",
+    "secondary": "Hagia Sophia interior dome golden mosaic Byzantine calligraphy",
+    "atmosphere": "Hagia Sophia Sultanahmet square sunset crowd Istanbul"
+  },
+  "Kapalıçarşı": {
+    "hero": "Grand Bazaar Istanbul interior arched ceiling lamps wide shot",
+    "secondary": "Grand Bazaar Istanbul Turkish lamps ceramics shop close-up",
+    "atmosphere": "Grand Bazaar Istanbul crowded shopping aisle warm light"
+  },
+  "Topkapı Sarayı": {
+    "hero": "Topkapi Palace Istanbul courtyard wide angle sunset",
+    "secondary": "Topkapi Palace Iznik tile mosaic ottoman ceramic detail",
+    "atmosphere": "Topkapi Palace gardens visitors marble columns afternoon light"
+  },
+  "Sultanahmet Camii": {
+    "hero": "Blue Mosque Sultanahmet Istanbul exterior six minarets dawn",
+    "secondary": "Blue Mosque Istanbul interior blue Iznik tiles dome arches",
+    "atmosphere": "Sultanahmet square Blue Mosque evening lights tourists Istanbul"
+  },
+  "Yerebatan Sarnıcı": {
+    "hero": "Basilica Cistern Istanbul Yerebatan underground columns wide",
+    "secondary": "Basilica Cistern Istanbul Medusa head column close up",
+    "atmosphere": "Basilica Cistern Istanbul reflected columns water orange light walkway"
+  },
+  "Galata Kulesi": {
+    "hero": "Galata Tower Istanbul cityscape view Bosphorus skyline",
+    "secondary": "Galata Tower Istanbul medieval stone facade close-up",
+    "atmosphere": "Galata Tower Istanbul rooftops sunset golden hour neighborhood"
+  },
+  "Dolmabahçe Sarayı": {
+    "hero": "Dolmabahce Palace Istanbul Bosphorus white facade wide angle",
+    "secondary": "Dolmabahce Palace crystal staircase chandelier interior gold",
+    "atmosphere": "Dolmabahce Palace gates Bosphorus ferry passing afternoon"
+  },
+  "Süleymaniye Camii": {
+    "hero": "Suleymaniye Mosque Istanbul exterior dome minarets Golden Horn",
+    "secondary": "Suleymaniye Mosque Istanbul interior calligraphy stained glass arches",
+    "atmosphere": "Suleymaniye Mosque hilltop view Istanbul Golden Horn sunset"
+  },
+  "İstanbul Modern": {
+    "hero": "Istanbul Modern museum Galataport waterfront contemporary architecture",
+    "secondary": "Istanbul Modern art gallery interior contemporary Turkish painting",
+    "atmosphere": "Istanbul Modern museum visitors Galataport Bosphorus view"
+  },
+  "Gülhane Parkı": {
+    "hero": "Gulhane Park Istanbul wide path tulips spring trees",
+    "secondary": "Gulhane Park Istanbul tulip flowerbed close-up colorful",
+    "atmosphere": "Gulhane Park Istanbul families walking sunlight trees"
+  },
+  "Anıtkabir": {
+    "hero": "Anitkabir Ankara mausoleum wide angle ceremonial road sunset",
+    "secondary": "Anitkabir Ankara Lion Road Hittite statues stone close-up",
+    "atmosphere": "Anitkabir Ankara honor guard ceremony visitors flag"
+  },
+  "Anadolu Medeniyetleri Müzesi": {
+    "hero": "Museum of Anatolian Civilizations Ankara stone bedesten exterior",
+    "secondary": "Anatolian Civilizations Museum Ankara Hittite artifact stone relief",
+    "atmosphere": "Anatolian Civilizations Museum Ankara visitors gallery interior"
+  },
+  "Ankara Kalesi": {
+    "hero": "Ankara Castle wide hilltop view stone walls citadel",
+    "secondary": "Ankara Castle stone walls fortifications close-up old",
+    "atmosphere": "Ankara Castle viewpoint city skyline panorama sunset"
+  },
+  "Kocatepe Camii": {
+    "hero": "Kocatepe Mosque Ankara exterior four minarets dome wide",
+    "secondary": "Kocatepe Mosque Ankara interior dome chandelier ottoman",
+    "atmosphere": "Kocatepe Mosque Ankara dusk illuminated city skyline"
+  },
+  "Gençlik Parkı": {
+    "hero": "Genclik Parki Ankara wide pond fountain trees",
+    "secondary": "Genclik Parki Ankara fountain water close-up summer",
+    "atmosphere": "Genclik Parki Ankara families walking evening lights"
+  },
+  "Atakule": {
+    "hero": "Atakule tower Ankara modern architecture skyline daytime",
+    "secondary": "Atakule Ankara observation deck glass close-up modern",
+    "atmosphere": "Atakule Ankara cityscape sunset panoramic view"
+  },
+  "Efes Antik Kenti": {
+    "hero": "Ephesus Library of Celsus facade ancient ruins wide Selcuk",
+    "secondary": "Ephesus carved stone columns Hellenistic detail close-up",
+    "atmosphere": "Ephesus ruins tourists ancient road afternoon golden light"
+  },
+  "Kordon Boyu": {
+    "hero": "Izmir Kordon promenade waterfront Aegean wide sunset",
+    "secondary": "Izmir Kordon palm trees lampposts seaside detail",
+    "atmosphere": "Izmir Kordon people cycling cafes sunset Aegean"
+  },
+  "Kemeraltı Çarşısı": {
+    "hero": "Kemeralti bazaar Izmir narrow street covered market wide",
+    "secondary": "Kemeralti Izmir spice shop colorful close-up",
+    "atmosphere": "Kemeralti Izmir shoppers historic alley warm lighting"
+  },
+  "Asansör": {
+    "hero": "Asansor historic elevator Izmir Karatas neighborhood building",
+    "secondary": "Asansor Izmir elevator interior detail brass historical",
+    "atmosphere": "Asansor Izmir viewpoint Aegean sunset rooftops"
+  },
+  "Kültürpark": {
+    "hero": "Kulturpark Izmir wide green park trees pond",
+    "secondary": "Kulturpark Izmir flowers garden close-up colorful",
+    "atmosphere": "Kulturpark Izmir families walking afternoon ambient"
+  },
+  "Balon Turu": {
+    "hero": "Cappadocia hot air balloons sunrise wide aerial fairy chimneys",
+    "secondary": "Cappadocia hot air balloon basket close-up colorful",
+    "atmosphere": "Cappadocia balloon ride passengers panorama golden hour"
+  },
+  "Göreme Açık Hava Müzesi": {
+    "hero": "Goreme Open Air Museum Cappadocia rock churches wide",
+    "secondary": "Goreme rock church frescoes Byzantine Cappadocia interior",
+    "atmosphere": "Goreme Open Air Museum tourists fairy chimneys sun"
+  },
+  "Derinkuyu Yeraltı Şehri": {
+    "hero": "Derinkuyu underground city Cappadocia tunnel ancient wide",
+    "secondary": "Derinkuyu Cappadocia stone tunnel rolling door detail",
+    "atmosphere": "Derinkuyu underground city visitors lit tunnel atmospheric"
+  },
+  "Uçhisar Kalesi": {
+    "hero": "Uchisar Castle Cappadocia rock fortress wide sunset",
+    "secondary": "Uchisar Castle Cappadocia carved rock face detail",
+    "atmosphere": "Uchisar Cappadocia village rooftops view dusk"
+  },
+  "Paşabağ Vadisi": {
+    "hero": "Pasabag Valley Cappadocia fairy chimneys mushroom rocks wide",
+    "secondary": "Pasabag Cappadocia fairy chimney rock formation close-up",
+    "atmosphere": "Pasabag Valley Cappadocia tourists path afternoon"
+  },
+  "Kaleiçi": {
+    "hero": "Kaleici Antalya old town wide stone street historic",
+    "secondary": "Kaleici Antalya wooden balcony Ottoman house close-up",
+    "atmosphere": "Kaleici Antalya marina cafes evening warm light"
+  },
+  "Antalya Müzesi": {
+    "hero": "Antalya Archaeological Museum exterior modern building wide",
+    "secondary": "Antalya Museum Roman statue marble artifact close-up",
+    "atmosphere": "Antalya Museum visitors gallery sculpture lit"
+  },
+  "Düden Şelalesi": {
+    "hero": "Duden Waterfalls Antalya cliff Mediterranean wide aerial",
+    "secondary": "Duden Waterfalls Antalya cascade water rocks close-up",
+    "atmosphere": "Duden Waterfalls Antalya boats Mediterranean afternoon"
+  },
+  "Aspendos Antik Tiyatrosu": {
+    "hero": "Aspendos Roman theatre Antalya wide ancient stage seating",
+    "secondary": "Aspendos theatre Antalya stone columns carved detail Roman",
+    "atmosphere": "Aspendos Antalya theatre tourists sunset golden"
+  },
+  "Konyaaltı Plajı": {
+    "hero": "Konyaalti beach Antalya wide pebble shoreline mountain",
+    "secondary": "Konyaalti beach Antalya pebble water detail blue",
+    "atmosphere": "Konyaalti Antalya sunbathers turquoise sea sunset"
+  },
+  "Kaş Plajı ve Koyları": {
+    "hero": "Kas beach Antalya turquoise cove wide aerial Mediterranean",
+    "secondary": "Kas Antalya cove rocky shore turquoise water detail",
+    "atmosphere": "Kas Antalya boats Mediterranean swimmers afternoon"
+  },
+  "Hadrian Kapısı": {
+    "hero": "Hadrian Gate Antalya Roman triumphal arch wide stone",
+    "secondary": "Hadrian Gate Antalya carved Roman columns detail",
+    "atmosphere": "Hadrian Gate Antalya Kaleici visitors warm light"
+  },
+  "Karaalioğlu Parkı": {
+    "hero": "Karaalioglu Park Antalya wide cliff Mediterranean view",
+    "secondary": "Karaalioglu Park Antalya flowers garden close-up",
+    "atmosphere": "Karaalioglu Park Antalya families sunset Mediterranean"
+  },
+  "Şehitler Abidesi": {
+    "hero": "Canakkale Martyrs Memorial Gallipoli wide monument stone",
+    "secondary": "Canakkale Sehitler Abidesi stone columns inscription detail",
+    "atmosphere": "Canakkale Martyrs Memorial visitors flag wreath ceremony"
+  },
+  "Truva Antik Kenti": {
+    "hero": "Troy ancient city Canakkale ruins wooden horse wide",
+    "secondary": "Troy ruins Canakkale stone wall ancient detail",
+    "atmosphere": "Troy archaeological site Canakkale visitors ancient ruins"
+  },
+  "Gelibolu Yarımadası Tarihi Alanı": {
+    "hero": "Gallipoli peninsula Canakkale wide Anzac Cove memorial",
+    "secondary": "Gallipoli memorial WW1 inscription stone detail Canakkale",
+    "atmosphere": "Gallipoli Canakkale dawn ANZAC memorial Aegean"
+  },
+  "Çanakkale Boğazı ve Feribot": {
+    "hero": "Dardanelles Strait Canakkale ferry wide blue water",
+    "secondary": "Canakkale ferry boat detail Dardanelles passengers",
+    "atmosphere": "Dardanelles Canakkale ferry sunset wake gulls"
+  },
+  "Çanakkale Kordon ve Saat Kulesi": {
+    "hero": "Canakkale clock tower kordon promenade wide waterfront",
+    "secondary": "Canakkale clock tower stone detail historical close-up",
+    "atmosphere": "Canakkale kordon evening lights people walking sea"
+  },
+  "Truva Müzesi": {
+    "hero": "Troy Museum Canakkale modern rusted facade wide architecture",
+    "secondary": "Troy Museum Canakkale ancient Trojan artifact display",
+    "atmosphere": "Troy Museum Canakkale visitors gallery contemporary lit"
+  },
+  "Arkeoloji Müzesi": {
+    "hero": "Istanbul Archaeology Museum Gulhane neoclassical facade wide",
+    "secondary": "Istanbul Archaeology Museum Alexander sarcophagus detail",
+    "atmosphere": "Istanbul Archaeology Museum visitors gallery statues"
+  },
+  "Rahmi Koç Müzesi": {
+    "hero": "Rahmi Koc Museum Istanbul Halic industrial exterior wide",
+    "secondary": "Rahmi Koc Museum vintage car engine detail Istanbul",
+    "atmosphere": "Rahmi Koc Museum Istanbul Golden Horn outdoor exhibits"
+  },
+  "Pera Müzesi": {
+    "hero": "Pera Museum Istanbul historic facade Tepebasi wide",
+    "secondary": "Pera Museum Istanbul Orientalist painting Tortoise Trainer detail",
+    "atmosphere": "Pera Museum Istanbul gallery visitors warm interior"
+  },
+  "Kariye Müzesi (Chora)": {
+    "hero": "Chora Church Kariye Istanbul Byzantine exterior wide",
+    "secondary": "Chora Kariye Byzantine mosaic gold close-up Istanbul",
+    "atmosphere": "Chora Kariye museum Istanbul interior frescoes light"
+  },
+  "Eyüp Sultan Camii": {
+    "hero": "Eyup Sultan Mosque Istanbul exterior wide minaret",
+    "secondary": "Eyup Sultan Mosque Istanbul Iznik tile detail ceramic",
+    "atmosphere": "Eyup Sultan Mosque Istanbul worshippers courtyard sunset"
+  },
+  "Pierre Loti Tepesi": {
+    "hero": "Pierre Loti hill Istanbul Golden Horn view wide cafe",
+    "secondary": "Pierre Loti hill Istanbul cable car teleferik close-up",
+    "atmosphere": "Pierre Loti Istanbul sunset Golden Horn cafe ambient"
+  },
+  "Ortaköy Camii": {
+    "hero": "Ortakoy Mosque Istanbul Bosphorus bridge wide white",
+    "secondary": "Ortakoy Mosque Istanbul ornate baroque facade detail",
+    "atmosphere": "Ortakoy Istanbul evening lights mosque bridge ambient"
+  },
+  "Rumeli Hisarı": {
+    "hero": "Rumeli Hisari Istanbul fortress Bosphorus wide angle",
+    "secondary": "Rumeli Hisari fortress stone wall tower detail Istanbul",
+    "atmosphere": "Rumeli Hisari Bosphorus sunset boats medieval ambient"
+  },
+  "Çamlıca Tepesi": {
+    "hero": "Camlica Hill Istanbul TV tower viewpoint wide skyline",
+    "secondary": "Camlica Hill Istanbul TV tower modern architecture detail",
+    "atmosphere": "Camlica Istanbul panoramic skyline sunset Bosphorus"
+  },
+  "Kız Kulesi": {
+    "hero": "Maiden Tower Kiz Kulesi Istanbul Bosphorus wide",
+    "secondary": "Maiden Tower Kiz Kulesi Istanbul stone exterior close-up",
+    "atmosphere": "Maiden Tower Istanbul Bosphorus sunset boat reflection"
+  },
+  "Büyükada": {
+    "hero": "Buyukada Princes Islands Istanbul wide aerial sea",
+    "secondary": "Buyukada Istanbul wooden mansion Victorian detail",
+    "atmosphere": "Buyukada Istanbul horse carriage cyclist afternoon"
+  },
+  "Bebek Sahili": {
+    "hero": "Bebek Istanbul Bosphorus promenade wide cafe boats",
+    "secondary": "Bebek Istanbul yacht moored Bosphorus close-up",
+    "atmosphere": "Bebek Istanbul evening cafes Bosphorus sunset crowd"
+  },
+  "Emirgan Korusu": {
+    "hero": "Emirgan Park Istanbul tulip festival wide spring",
+    "secondary": "Emirgan Park Istanbul tulip close-up Lale Festivali",
+    "atmosphere": "Emirgan Park Istanbul families spring colorful flowers"
+  },
+  "Fener-Balat": {
+    "hero": "Fener Balat Istanbul colorful houses narrow street wide",
+    "secondary": "Balat Istanbul colorful house facade window detail",
+    "atmosphere": "Fener Balat Istanbul cobblestone alley locals afternoon"
+  },
+  "Mısır Çarşısı": {
+    "hero": "Spice Bazaar Misir Carsisi Istanbul interior arched wide",
+    "secondary": "Spice Bazaar Istanbul colorful spices Turkish delight close-up",
+    "atmosphere": "Spice Bazaar Istanbul shoppers warm light vendor"
+  },
+  "Rüstem Paşa Camii": {
+    "hero": "Rustem Pasha Mosque Istanbul exterior Eminonu wide Sinan",
+    "secondary": "Rustem Pasha Mosque Istanbul Iznik tile detail blue",
+    "atmosphere": "Rustem Pasha Mosque Istanbul interior soft light"
+  },
+  "Beylerbeyi Sarayı": {
+    "hero": "Beylerbeyi Palace Istanbul Bosphorus white facade wide",
+    "secondary": "Beylerbeyi Palace Istanbul ornate ceiling chandelier detail",
+    "atmosphere": "Beylerbeyi Palace Istanbul Bosphorus Asian side afternoon"
+  },
+  "Kadıköy Çarşı": {
+    "hero": "Kadikoy market Istanbul fish stalls wide street",
+    "secondary": "Kadikoy Istanbul fishmonger vendor close-up",
+    "atmosphere": "Kadikoy Istanbul Saturday crowd cafes evening"
+  },
+  "Boğaz Turu": {
+    "hero": "Bosphorus tour ferry Istanbul wide skyline both sides",
+    "secondary": "Bosphorus ferry Istanbul yali waterfront mansion detail",
+    "atmosphere": "Bosphorus tour Istanbul sunset gulls passengers"
+  },
+  "Panorama 1453": {
+    "hero": "Panorama 1453 museum Istanbul Topkapi exterior wide building",
+    "secondary": "Panorama 1453 Istanbul painting Constantinople siege detail",
+    "atmosphere": "Panorama 1453 Istanbul visitors immersive painting room"
+  },
+  "Yildiz Sarayi": {
+    "hero": "Yildiz Palace Istanbul wide gardens pavilion historic",
+    "secondary": "Yildiz Palace Istanbul ornate woodwork detail Ottoman",
+    "atmosphere": "Yildiz Palace Istanbul gardens visitors ambient autumn"
+  },
+  "Ciragan Sarayi": {
+    "hero": "Ciragan Palace Istanbul Bosphorus white facade wide hotel",
+    "secondary": "Ciragan Palace Istanbul ornate balcony detail marble",
+    "atmosphere": "Ciragan Palace Istanbul Bosphorus illuminated evening luxury"
+  },
+  "Istiklal Caddesi": {
+    "hero": "Istiklal Caddesi Istanbul wide pedestrian street tram",
+    "secondary": "Istiklal Caddesi Istanbul red tram close-up historic",
+    "atmosphere": "Istiklal Caddesi Istanbul evening crowd Beyoglu lights"
+  },
+  "Yildiz Parki": {
+    "hero": "Yildiz Park Istanbul wide forested path Besiktas",
+    "secondary": "Yildiz Park Istanbul historical pavilion detail Ottoman",
+    "atmosphere": "Yildiz Park Istanbul autumn leaves visitors quiet"
+  },
+  "Belgrad Ormani": {
+    "hero": "Belgrad Forest Istanbul wide green path trees",
+    "secondary": "Belgrad Forest Istanbul Ottoman aqueduct stone detail",
+    "atmosphere": "Belgrad Forest Istanbul picnic families weekend"
+  },
+  "St. Antuan Katolik Kilisesi": {
+    "hero": "St Antoine Church Istiklal Istanbul Gothic facade wide",
+    "secondary": "St Antoine Church Istanbul stained glass rose window detail",
+    "atmosphere": "St Antoine Church Istanbul interior candle light worshippers"
+  },
+  "Fener Rum Patrikhanesi": {
+    "hero": "Ecumenical Patriarchate Fener Istanbul Greek Orthodox wide",
+    "secondary": "Fener Patrikhanesi Istanbul gilded icon Byzantine detail",
+    "atmosphere": "Fener Patrikhanesi Istanbul interior incense candles"
+  },
+  "Aya Triada Kilisesi": {
+    "hero": "Hagia Triada Greek Orthodox Church Taksim Istanbul wide",
+    "secondary": "Hagia Triada Istanbul dome icon detail Greek Orthodox",
+    "atmosphere": "Hagia Triada Istanbul Taksim square exterior evening"
+  },
+  "Aya Irini Kilisesi": {
+    "hero": "Hagia Irene Eirene church Topkapi Istanbul Byzantine wide",
+    "secondary": "Hagia Irene Istanbul mosaic interior Byzantine detail",
+    "atmosphere": "Hagia Irene Istanbul concert visitors interior brick"
+  },
+  "Meryem Ana Kanli Kilise": {
+    "hero": "Meryem Ana Bloody Church Balat Fener Istanbul red exterior wide",
+    "secondary": "Panagia Mouchliotissa Istanbul icon detail Greek Orthodox",
+    "atmosphere": "Meryem Ana Kanli Kilise Balat Istanbul stone alley"
+  },
+  "St. Pierre ve St. Paul Kilisesi": {
+    "hero": "St Peter Paul Church Galata Istanbul Catholic facade wide",
+    "secondary": "St Peter Paul Church Istanbul altar carved detail Catholic",
+    "atmosphere": "St Peter Paul Church Istanbul interior candles afternoon"
+  },
+  "Cicek Pasaji": {
+    "hero": "Cicek Pasaji Istanbul Beyoglu historic arcade interior wide",
+    "secondary": "Cicek Pasaji Istanbul ornate iron lampshade ceiling detail",
+    "atmosphere": "Cicek Pasaji Istanbul meyhane diners evening lively"
+  },
+  "Ataturk Arboretumu": {
+    "hero": "Ataturk Arboretum Istanbul Bahcekoy wide trees autumn",
+    "secondary": "Ataturk Arboretum Istanbul leaf close-up botanical autumn",
+    "atmosphere": "Ataturk Arboretum Istanbul couple walking autumn light"
+  },
+  "Otagtepe Fatih Korusu": {
+    "hero": "Otagtepe Fatih Korusu Beykoz Istanbul Bosphorus wide view",
+    "secondary": "Otagtepe Istanbul Ottoman tent monument detail",
+    "atmosphere": "Otagtepe Istanbul couples picnic Bosphorus afternoon"
+  },
+  "Heybeliada": {
+    "hero": "Heybeliada Princes Islands Istanbul aerial wide naval academy",
+    "secondary": "Heybeliada Istanbul wooden mansion balcony close-up",
+    "atmosphere": "Heybeliada Istanbul horse carriage pine forest afternoon"
+  },
+  "Vialand Tema Park": {
+    "hero": "Vialand Isfanbul theme park Istanbul wide rollercoaster",
+    "secondary": "Vialand Istanbul rollercoaster track detail close-up",
+    "atmosphere": "Vialand Istanbul families children rides ambient"
+  },
+  "Kilyos Plajlari": {
+    "hero": "Kilyos beach Istanbul Black Sea wide sandy shoreline",
+    "secondary": "Kilyos beach Istanbul golden sand wave close-up",
+    "atmosphere": "Kilyos Istanbul Black Sea swimmers summer day"
+  },
+  "Sile Ayazma Plaji": {
+    "hero": "Sile Ayazma beach Istanbul Black Sea wide sand",
+    "secondary": "Sile Istanbul lighthouse rocks shore detail",
+    "atmosphere": "Sile Istanbul beach families weekend Black Sea"
+  },
+  "Agva": {
+    "hero": "Agva Istanbul Sile river estuary wide forest village",
+    "secondary": "Agva Istanbul Goksu river canoe close-up",
+    "atmosphere": "Agva Istanbul couple bungalow river dusk romantic"
+  },
+  "Burgazada": {
+    "hero": "Burgazada Princes Islands Istanbul aerial wide pine",
+    "secondary": "Burgazada Istanbul wooden house balcony detail",
+    "atmosphere": "Burgazada Istanbul ferry pier sunset locals"
+  },
+  "Kinaliada": {
+    "hero": "Kinaliada Princes Islands Istanbul red rocky shore wide",
+    "secondary": "Kinaliada Istanbul iron-rich red rock cliff close-up",
+    "atmosphere": "Kinaliada Istanbul Armenian church afternoon ferry"
+  },
+  "Gumusdere Plaji": {
+    "hero": "Gumusdere Sariyer Istanbul Black Sea beach wide sand",
+    "secondary": "Gumusdere beach Istanbul wave shoreline close-up",
+    "atmosphere": "Gumusdere Istanbul Black Sea visitors summer afternoon"
+  },
+  "Polonezkoy": {
+    "hero": "Polonezkoy Istanbul Polish village wide forest meadow",
+    "secondary": "Polonezkoy Istanbul wooden cottage flowers close-up",
+    "atmosphere": "Polonezkoy Istanbul brunch terrace forest weekend"
+  },
+  "Hamamönü": {
+    "hero": "Hamamonu Ankara restored Ottoman houses narrow street wide",
+    "secondary": "Hamamonu Ankara wooden Ottoman mansion bay window detail",
+    "atmosphere": "Hamamonu Ankara cafes afternoon traditional warm light"
+  },
+  "Cermodern": {
+    "hero": "CerModern Ankara contemporary art museum brick exterior wide",
+    "secondary": "CerModern Ankara contemporary installation art detail",
+    "atmosphere": "CerModern Ankara visitors gallery industrial space"
+  },
+  "Eymir Gölü": {
+    "hero": "Eymir Lake Ankara wide reflection autumn trees",
+    "secondary": "Eymir Lake Ankara birds wildflowers shoreline detail",
+    "atmosphere": "Eymir Lake Ankara cyclists couples sunset dusk"
+  },
+  "Etnografya Müzesi": {
+    "hero": "Ankara Ethnography Museum exterior building wide Namazgah",
+    "secondary": "Ankara Ethnography Museum Anatolian costume textile detail",
+    "atmosphere": "Ankara Ethnography Museum visitors gallery warm interior"
+  },
+  "Beypazarı": {
+    "hero": "Beypazari Ankara Ottoman village wide street historic",
+    "secondary": "Beypazari Ankara wooden Ottoman house detail balcony",
+    "atmosphere": "Beypazari Ankara local market silver crafts afternoon"
+  },
+  "Kurtuluş Savaşı Müzesi (I. TBMM)": {
+    "hero": "First Grand National Assembly TBMM Ankara wide stone facade Ulus",
+    "secondary": "Kurtulus Savasi Muzesi Ankara assembly hall flag detail",
+    "atmosphere": "Ankara TBMM museum visitors historic ambient"
+  },
+  "Ankara Devlet Resim ve Heykel Müzesi": {
+    "hero": "Ankara State Painting Sculpture Museum facade wide neoclassical",
+    "secondary": "Ankara painting museum Turkish art canvas detail",
+    "atmosphere": "Ankara art museum gallery visitors quiet contemplation"
+  },
+  "Segmenler Parkı": {
+    "hero": "Segmenler Park Ankara wide green hilltop view",
+    "secondary": "Segmenler Park Ankara fountain pond close-up",
+    "atmosphere": "Segmenler Park Ankara couples sunset Cankaya panorama"
+  },
+  "Roma Hamamı": {
+    "hero": "Ankara Roman Baths archaeological site wide ruins Ulus",
+    "secondary": "Ankara Roman Baths stone column ancient detail",
+    "atmosphere": "Ankara Roman Baths Ulus visitors archaeology day"
+  },
+  "Augustus Tapınağı": {
+    "hero": "Temple of Augustus Ankara Ulus Roman ruins wide",
+    "secondary": "Augustus Temple Ankara inscription Latin Res Gestae stone detail",
+    "atmosphere": "Augustus Temple Ankara ancient ruins visitors afternoon"
+  },
+  "Hacı Bayram Camii": {
+    "hero": "Haci Bayram Mosque Ankara Ulus exterior wide minaret",
+    "secondary": "Haci Bayram Mosque Ankara tile calligraphy detail",
+    "atmosphere": "Haci Bayram Ankara worshippers courtyard daytime"
+  },
+  "Kuğulu Park": {
+    "hero": "Kugulu Park Ankara Tunali wide pond swans trees",
+    "secondary": "Kugulu Park Ankara swan close-up water",
+    "atmosphere": "Kugulu Park Ankara couples afternoon urban relaxing"
+  },
+  "Erimtan Arkeoloji ve Sanat Müzesi": {
+    "hero": "Erimtan Museum Ankara archaeology art castle building wide",
+    "secondary": "Erimtan Museum Ankara Anatolian artifact display detail",
+    "atmosphere": "Erimtan Museum Ankara visitors gallery curated"
+  },
+  "Atatürk Orman Çiftliği (AOÇ)": {
+    "hero": "Ataturk Orman Ciftligi Ankara wide farm fields",
+    "secondary": "Ataturk Forest Farm Ankara dairy beer hall sign detail",
+    "atmosphere": "Ataturk Orman Ciftligi Ankara families weekend rural"
+  },
+  "Tunalı Hilmi Caddesi": {
+    "hero": "Tunali Hilmi Caddesi Ankara wide shopping street Cankaya",
+    "secondary": "Tunali Hilmi Ankara cafe storefront close-up",
+    "atmosphere": "Tunali Hilmi Caddesi Ankara evening crowd cafes"
+  },
+  "Altınköy Açık Hava Müzesi": {
+    "hero": "Altinkoy Open Air Museum Ankara village wide traditional",
+    "secondary": "Altinkoy Ankara traditional house workshop close-up",
+    "atmosphere": "Altinkoy Ankara visitors traditional crafts daytime"
+  },
+  "Ankara Palas": {
+    "hero": "Ankara Palas historic building Ulus wide neoclassical",
+    "secondary": "Ankara Palas ornate ceiling chandelier detail interior",
+    "atmosphere": "Ankara Palas afternoon historic ambient"
+  },
+  "Güven Park ve Güvenlik Anıtı": {
+    "hero": "Guven Park Ankara Kizilay wide central monument",
+    "secondary": "Guvenlik Aniti Ankara stone relief sculpture detail",
+    "atmosphere": "Guven Park Ankara people sitting weekday Kizilay"
+  },
+  "Çengelhan Rahmi M. Koç Müzesi": {
+    "hero": "Cengelhan Rahmi Koc Museum Ankara historic Ottoman caravanserai exterior wide",
+    "secondary": "Cengelhan Ankara vintage car engine detail museum",
+    "atmosphere": "Cengelhan Rahmi Koc Museum Ankara visitors interior courtyard"
+  },
+  "Cengelhan Rahmi Koç Müzesi": {
+    "hero": "Cengelhan Rahmi Koc Museum Ankara historic Ottoman caravanserai exterior wide",
+    "secondary": "Cengelhan Ankara vintage car engine detail museum",
+    "atmosphere": "Cengelhan Rahmi Koc Museum Ankara visitors interior courtyard"
+  },
+  "CerModern": {
+    "hero": "CerModern Ankara contemporary art museum brick exterior wide",
+    "secondary": "CerModern Ankara contemporary installation art detail",
+    "atmosphere": "CerModern Ankara visitors gallery industrial space"
+  },
+  "Dikmen Vadisi": {
+    "hero": "Dikmen Vadisi Ankara wide green valley walkway",
+    "secondary": "Dikmen Vadisi Ankara stream rocks close-up nature",
+    "atmosphere": "Dikmen Vadisi Ankara joggers families afternoon"
+  },
+  "Agora Açık Hava Müzesi": {
+    "hero": "Smyrna Agora Izmir Roman ruins wide ancient columns",
+    "secondary": "Smyrna Agora Izmir column capital stone detail",
+    "atmosphere": "Smyrna Agora Izmir visitors ancient site afternoon"
+  },
+  "Saat Kulesi (Konak Meydanı)": {
+    "hero": "Konak Clock Tower Izmir wide square Ottoman",
+    "secondary": "Konak Clock Tower Izmir ornate detail close-up",
+    "atmosphere": "Konak Square Izmir pigeons people dusk lights"
+  },
+  "Kadifekale": {
+    "hero": "Kadifekale Izmir hilltop fortress wide view",
+    "secondary": "Kadifekale Izmir stone wall fortification detail",
+    "atmosphere": "Kadifekale Izmir city panorama sunset"
+  },
+  "Alsancak (Kıbrıs Şehitleri Caddesi)": {
+    "hero": "Alsancak Izmir Kibris Sehitleri wide pedestrian street cafes",
+    "secondary": "Alsancak Izmir cafe terrace close-up evening",
+    "atmosphere": "Alsancak Izmir nightlife crowd warm lights"
+  },
+  "Alaçatı": {
+    "hero": "Alacati Izmir stone houses narrow street wide",
+    "secondary": "Alacati Izmir blue door window stone close-up",
+    "atmosphere": "Alacati Izmir cafes flowers afternoon Aegean"
+  },
+  "Çeşme Kalesi": {
+    "hero": "Cesme Castle Izmir fortress harbor wide stone",
+    "secondary": "Cesme Castle Izmir cannon stone wall detail",
+    "atmosphere": "Cesme Castle Izmir marina sunset boats afternoon"
+  },
+  "Şirince Köyü": {
+    "hero": "Sirince village Izmir Selcuk wide hillside white houses",
+    "secondary": "Sirince Izmir wine bottle stone wall detail",
+    "atmosphere": "Sirince Izmir cafes afternoon bohemian warm"
+  },
+  "İzmir Arkeoloji Müzesi": {
+    "hero": "Izmir Archaeology Museum Konak exterior wide",
+    "secondary": "Izmir Archaeology Museum statue marble Roman detail",
+    "atmosphere": "Izmir Archaeology Museum gallery visitors"
+  },
+  "Bergama Akropolü": {
+    "hero": "Pergamon Acropolis Bergama Izmir wide ancient ruins hilltop",
+    "secondary": "Pergamon Bergama theater stone seating detail",
+    "atmosphere": "Pergamon Bergama Izmir hilltop sunset visitors"
+  },
+  "Bergama Asklepion": {
+    "hero": "Asklepion Pergamon Bergama Izmir wide colonnaded ruins",
+    "secondary": "Asklepion Bergama healing column ancient detail",
+    "atmosphere": "Asklepion Bergama Izmir tourists afternoon ruins"
+  },
+  "Foça": {
+    "hero": "Foca Izmir harbor village wide stone houses",
+    "secondary": "Foca Izmir fishing boat close-up colorful",
+    "atmosphere": "Foca Izmir seaside cafe sunset Aegean"
+  },
+  "Tire": {
+    "hero": "Tire Izmir Tuesday market wide rural Ottoman village",
+    "secondary": "Tire Izmir handmade rug textile detail",
+    "atmosphere": "Tire Izmir market vendors weekly traditional"
+  },
+  "Urla Bağ Yolu": {
+    "hero": "Urla wine vineyards Izmir wide rolling hills",
+    "secondary": "Urla Izmir wine glass vineyard close-up",
+    "atmosphere": "Urla Izmir winery tasting sunset terrace"
+  },
+  "İzmir Vahşi Yaşam Parkı": {
+    "hero": "Izmir Wildlife Park Doganbey Sasali wide animals enclosure",
+    "secondary": "Izmir Wildlife Park lion close-up",
+    "atmosphere": "Izmir Wildlife Park families children day visit"
+  },
+  "Seferihisar (Sığacık)": {
+    "hero": "Sigacik Seferihisar Izmir castle marina wide",
+    "secondary": "Sigacik Izmir stone house door detail Cittaslow",
+    "atmosphere": "Sigacik Izmir Sunday market afternoon Aegean"
+  },
+  "Teleferik (Balçova)": {
+    "hero": "Balcova Teleferik Izmir cable car wide pine forest",
+    "secondary": "Balcova teleferik Izmir gondola close-up",
+    "atmosphere": "Balcova teleferik Izmir city view families"
+  },
+  "Havra Sokağı": {
+    "hero": "Havra Street Izmir Kemeralti synagogues wide narrow",
+    "secondary": "Havra Sokagi Izmir synagogue door detail historic",
+    "atmosphere": "Havra Sokagi Izmir Jewish heritage walk afternoon"
+  },
+  "İnciraltı Kent Ormanı": {
+    "hero": "Inciralti City Forest Izmir wide pine trees coast",
+    "secondary": "Inciralti park Izmir bench shoreline close-up",
+    "atmosphere": "Inciralti Izmir picnic Sunday Aegean coast"
+  },
+  "Meryemana Evi (Efes)": {
+    "hero": "House of Virgin Mary Meryemana Selcuk Ephesus stone chapel wide",
+    "secondary": "Meryemana Evi Ephesus prayer wall detail close-up",
+    "atmosphere": "Meryemana Evi Selcuk Ephesus pilgrims candles atmospheric"
+  },
+  "Ilıca Plajı": {
+    "hero": "Ilica beach Cesme Izmir wide sandy shoreline",
+    "secondary": "Ilica beach Cesme white sand turquoise close-up",
+    "atmosphere": "Ilica beach Cesme Izmir summer crowd Aegean"
+  },
+  "Altınkum Plajı (Çeşme)": {
+    "hero": "Altinkum beach Cesme Izmir wide golden sand cove",
+    "secondary": "Altinkum Cesme rock turquoise water detail",
+    "atmosphere": "Altinkum Cesme afternoon swimmers calm bay"
+  },
+  "Pırlanta Plajı (Çeşme)": {
+    "hero": "Pirlanta beach Cesme Izmir white sand wide aerial",
+    "secondary": "Pirlanta beach Cesme wave close-up turquoise",
+    "atmosphere": "Pirlanta Cesme windsurfers sunset Aegean"
+  },
+  "Ayayorgi Koyu (Çeşme)": {
+    "hero": "Ayayorgi Koyu Cesme Izmir wide cove turquoise rocks",
+    "secondary": "Ayayorgi cove Cesme stone shore detail water",
+    "atmosphere": "Ayayorgi Cesme beach club sunset chill"
+  },
+  "Delikli Koy (Çeşme)": {
+    "hero": "Delikli Koy Cesme Izmir wide cove rocks Aegean",
+    "secondary": "Delikli Koy Cesme rocky shore turquoise detail",
+    "atmosphere": "Delikli Koy Cesme swimmers afternoon Aegean"
+  },
+  "Boyalık Plajı (Çeşme)": {
+    "hero": "Boyalik beach Cesme Izmir wide sandy bay",
+    "secondary": "Boyalik beach Cesme shoreline wave close-up",
+    "atmosphere": "Boyalik Cesme afternoon families Aegean calm"
+  },
+  "Akkum Plajı (Seferihisar)": {
+    "hero": "Akkum beach Seferihisar Izmir wide sandy aerial Sigacik",
+    "secondary": "Akkum beach Seferihisar pebble shore detail",
+    "atmosphere": "Akkum Seferihisar Sigacik windsurfers afternoon"
+  },
+  "Gümüldür Plajı (Menderes)": {
+    "hero": "Gumuldur beach Menderes Izmir wide shoreline",
+    "secondary": "Gumuldur Izmir beach shore stone close-up",
+    "atmosphere": "Gumuldur Izmir families sunset Aegean coast"
+  },
+  "Pamucak Plajı (Selçuk)": {
+    "hero": "Pamucak beach Selcuk Izmir wide long sandy",
+    "secondary": "Pamucak beach Selcuk Izmir wave foam close-up",
+    "atmosphere": "Pamucak Selcuk Izmir empty long beach evening"
+  },
+  "Ihlara Vadisi": {
+    "hero": "Ihlara Valley Cappadocia wide canyon green river Aksaray",
+    "secondary": "Ihlara Valley Cappadocia rock church frescoes detail",
+    "atmosphere": "Ihlara Valley Cappadocia hikers river path afternoon"
+  },
+  "Kaymaklı Yeraltı Şehri": {
+    "hero": "Kaymakli underground city Cappadocia wide tunnel ancient",
+    "secondary": "Kaymakli Cappadocia rolling stone door detail",
+    "atmosphere": "Kaymakli underground Cappadocia visitors lit atmospheric"
+  },
+  "Zelve Açık Hava Müzesi": {
+    "hero": "Zelve Open Air Museum Cappadocia wide rock dwellings",
+    "secondary": "Zelve Cappadocia carved rock window detail",
+    "atmosphere": "Zelve Cappadocia visitors fairy chimneys ambient"
+  },
+  "Kızılçukur (Güvercinlik) Vadisi": {
+    "hero": "Kizilcukur Red Valley Cappadocia wide sunset rocks",
+    "secondary": "Kizilcukur Cappadocia red rock detail close-up",
+    "atmosphere": "Red Valley Kizilcukur Cappadocia sunset photographers"
+  },
+  "Avanos Çömlek Atölyeleri": {
+    "hero": "Avanos pottery Cappadocia workshop wide artisan",
+    "secondary": "Avanos Cappadocia clay pottery wheel close-up artisan hand",
+    "atmosphere": "Avanos Cappadocia workshop artisan working warm"
+  },
+  "Devrent (Hayal) Vadisi": {
+    "hero": "Devrent Imagination Valley Cappadocia wide fairy chimney rocks",
+    "secondary": "Devrent Cappadocia camel-shaped rock close-up formation",
+    "atmosphere": "Devrent Valley Cappadocia tourists afternoon panorama"
+  },
+  "Güllüdere (Rose) Vadisi": {
+    "hero": "Rose Valley Gulludere Cappadocia wide pink rocks sunset",
+    "secondary": "Rose Valley Cappadocia rock church carving detail",
+    "atmosphere": "Rose Valley Cappadocia hikers sunset golden atmosphere"
+  },
+  "Çavuşin Köyü ve Kilisesi": {
+    "hero": "Cavusin village church Cappadocia wide cliff dwellings",
+    "secondary": "Cavusin Cappadocia old church frescoes detail",
+    "atmosphere": "Cavusin village Cappadocia sunset old houses atmospheric"
+  },
+  "Mustafapaşa (Sinasos)": {
+    "hero": "Mustafapasa Sinasos Cappadocia village wide stone houses Greek",
+    "secondary": "Mustafapasa Sinasos Cappadocia Greek house carved facade detail",
+    "atmosphere": "Mustafapasa Cappadocia courtyard cafe afternoon"
+  },
+  "ATV Safari Turu": {
+    "hero": "Cappadocia ATV safari fairy chimneys wide valleys",
+    "secondary": "Cappadocia ATV quad bike close-up dust",
+    "atmosphere": "Cappadocia ATV safari sunset valleys riders adventure"
+  }
+}

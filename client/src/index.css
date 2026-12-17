@@ -1,0 +1,689 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   DESIGN TOKENS
+   Spacing scale (8-pt):  4 / 8 / 12 / 16 / 24 / 32 / 48 / 64
+   Radius:                sm 10  md 14  lg 20  xl 24  2xl 28  pill 999
+   Type:                  display 22  title 17  body 13  caption 11  micro 10
+   ============================================================ */
+
+:root {
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-2xl: 28px;
+
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-soft: cubic-bezier(0.55, 0, 0.7, 0.2);
+
+  /* Neon palet — premium spec */
+  --neon-purple: #7b2ff7;
+  --neon-pink:   #f107a3;
+  --neon-blue:   #00c6ff;
+  --primary-gradient: linear-gradient(135deg, #7b2ff7 0%, #f107a3 50%, #00c6ff 100%);
+  --glass-bg:     rgba(255, 255, 255, 0.05);
+  --glass-border: rgba(255, 255, 255, 0.10);
+  --glass-shadow: 0 10px 40px rgba(0, 0, 0, 0.4), inset 0 0 20px rgba(255, 255, 255, 0.03);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body, #root {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.011em;
+  background: #0B1220;
+  color-scheme: dark;
+}
+
+/* ---------- Premium scrollbar ---------- */
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(43, 90, 143, 0.35);
+  border-radius: 4px;
+}
+
+/* Hide scrollbar utility */
+.scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Premium scrollbar — DEVASA mor, kesinlikle görünür */
+.scrollbar-premium {
+  scrollbar-width: auto !important;
+  scrollbar-color: #a855f7 #1a0d2e !important;
+}
+.scrollbar-premium::-webkit-scrollbar {
+  width: 16px !important;
+  height: 16px !important;
+  background: #1a0d2e !important;
+  display: block !important;
+}
+.scrollbar-premium::-webkit-scrollbar-track {
+  background: #1a0d2e !important;
+  border-radius: 0 !important;
+  border-left: 1px solid rgba(168, 85, 247, 0.20) !important;
+}
+.scrollbar-premium::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #a855f7 0%, #ec4899 100%) !important;
+  border-radius: 999px !important;
+  border: 3px solid #1a0d2e !important;
+  min-height: 80px !important;
+  box-shadow:
+    0 0 16px rgba(168, 85, 247, 0.95),
+    0 0 32px rgba(236, 72, 153, 0.65),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.30) !important;
+}
+.scrollbar-premium::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #c084fc 0%, #f472b6 100%) !important;
+}
+.scrollbar-premium::-webkit-scrollbar-thumb:active {
+  background: #d946ef !important;
+}
+
+/* ============================================================
+   MOTION SYSTEM
+   ============================================================ */
+@keyframes fadeInUp {
+  from { transform: translateY(12px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+@keyframes slideUp { from { transform: translateY(100%) } to { transform: translateY(0) } }
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes cardEnter {
+  0%   { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.95); }
+  60%  { opacity: 1; }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes kenBurns {
+  0%   { transform: scale(1.04) translate3d(0, 0, 0); }
+  100% { transform: scale(1.12) translate3d(-1.5%, -1%, 0); }
+}
+@keyframes hintSwipe {
+  0%, 12%   { transform: translateX(0) rotate(0); opacity: 0; }
+  20%       { opacity: 1; }
+  55%       { transform: translateX(60px) rotate(8deg); opacity: 1; }
+  80%, 100% { transform: translateX(0) rotate(0); opacity: 0; }
+}
+@keyframes toastIn {
+  0%   { opacity: 0; transform: translate(-50%, 6px) scale(0.96); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+@keyframes pulseGlowAccent {
+  0%, 100% { box-shadow: 0 8px 24px -8px rgba(39, 174, 96, 0.30); }
+  50%      { box-shadow: 0 12px 36px -8px rgba(39, 174, 96, 0.55); }
+}
+@keyframes shine {
+  0%   { transform: translateX(0) skewX(-20deg); }
+  100% { transform: translateX(420%) skewX(-20deg); }
+}
+.animate-shine { animation: shine 2.6s ease-in-out infinite; }
+
+@keyframes fabPulse {
+  0%   { transform: scale(1);   opacity: 0.6; }
+  70%  { transform: scale(1.6); opacity: 0;   }
+  100% { transform: scale(1.6); opacity: 0;   }
+}
+.animate-fab-pulse { animation: fabPulse 2s ease-out infinite; }
+
+@keyframes softGlow {
+  0%, 100% { opacity: 0.55; transform: scale(1);    }
+  50%      { opacity: 0.85; transform: scale(1.04); }
+}
+.animate-soft-glow { animation: softGlow 3.4s ease-in-out infinite; }
+
+/* CTA gradient animasyonu — yavaş kayan renkler */
+@keyframes gradientMove {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.animate-gradient-move {
+  background-size: 200% 200%;
+  animation: gradientMove 4s ease infinite;
+}
+
+/* Calendar modal scale + fade in */
+@keyframes calIn {
+  0%   { opacity: 0; transform: scale(0.94); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.animate-cal-in { animation: calIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+/* ============================================================
+   CALENDAR MODAL — premium spec
+   ============================================================ */
+.calendar-modal {
+  background: rgba(20, 20, 40, 0.60);
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+  border-radius: 20px;
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 0 40px rgba(168, 85, 247, 0.25),
+    0 0 120px rgba(236, 72, 153, 0.15);
+}
+
+/* DAY hücresi — base + hover */
+.day {
+  transition: all 0.2s ease;
+  background: transparent;
+  color: #fff;
+}
+@media (hover: hover) {
+  .day:not(.day-disabled):not(.day-selected):hover {
+    transform: scale(1.10);
+    background: rgba(168, 85, 247, 0.20);
+    box-shadow: 0 0 15px rgba(168, 85, 247, 0.50);
+  }
+}
+
+/* RANGE — orta hücreler (bağlanmış görünür) */
+.day-range {
+  background: linear-gradient(90deg, rgba(168, 85, 247, 0.32), rgba(236, 72, 153, 0.28)) !important;
+  color: #fff;
+  border-radius: 0 !important;
+  border: none !important;
+}
+
+/* SELECTED — start ve end (gradient + glow) */
+.day-selected {
+  background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%) !important;
+  color: #fff !important;
+  box-shadow:
+    0 0 20px rgba(168, 85, 247, 0.65),
+    0 0 40px rgba(236, 72, 153, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+
+/* RANGE-START — sol yuvarlama */
+.day-range-start {
+  border-top-left-radius: 12px !important;
+  border-bottom-left-radius: 12px !important;
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+/* RANGE-END — sağ yuvarlama */
+.day-range-end {
+  border-top-right-radius: 12px !important;
+  border-bottom-right-radius: 12px !important;
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+
+/* Single day (start === end) — her iki tarafı yuvarlak */
+.day-single {
+  border-radius: 12px !important;
+}
+
+.day-disabled {
+  color: rgba(255, 255, 255, 0.20);
+  cursor: not-allowed;
+}
+
+/* Date input — spec hover (mor border + glow) */
+@media (hover: hover) {
+  .date-input:hover {
+    border: 1px solid rgba(168, 85, 247, 0.50) !important;
+    box-shadow: 0 0 20px rgba(168, 85, 247, 0.30) !important;
+  }
+}
+
+/* ============================================================
+   GLOW CARD — arka aura (spec)
+   Tüm kartlar hafif aura, aktif olan tam patlar
+   ============================================================ */
+.glow-card {
+  position: relative;
+}
+.glow-card::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 22px;
+  background: linear-gradient(45deg, #a855f7, #ec4899, #6366f1);
+  filter: blur(25px);
+  opacity: 0;
+  z-index: -1;
+  transition: opacity 0.4s ease;
+}
+@media (hover: hover) {
+  .glow-card:hover::before {
+    opacity: 0.30;
+  }
+}
+.glow-card.is-active::before {
+  opacity: 0.80;
+}
+
+/* Premium glassmorphism — spec güçlendirilmiş blur 30px */
+.glass-strong {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Yavaş yüzen ışık orb'ları — hero ve cinematic ambient için */
+@keyframes orbDriftA {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1);     opacity: 0.55; }
+  33%      { transform: translate3d(40px, -30px, 0) scale(1.1); opacity: 0.75; }
+  66%      { transform: translate3d(-20px, 25px, 0) scale(0.95); opacity: 0.45; }
+}
+@keyframes orbDriftB {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1);     opacity: 0.45; }
+  40%      { transform: translate3d(-50px, 20px, 0) scale(1.15); opacity: 0.70; }
+  75%      { transform: translate3d(30px, -40px, 0) scale(0.9); opacity: 0.40; }
+}
+.animate-orb-a { animation: orbDriftA 14s ease-in-out infinite; }
+.animate-orb-b { animation: orbDriftB 18s ease-in-out infinite; }
+
+/* Hero üzerinde yavaş gezen ışık huzmesi (parallax hissi) */
+@keyframes heroSweep {
+  0%   { transform: translateX(-30%) skewX(-12deg); opacity: 0; }
+  20%  { opacity: 0.35; }
+  60%  { opacity: 0.35; }
+  100% { transform: translateX(130%) skewX(-12deg); opacity: 0; }
+}
+.animate-hero-sweep { animation: heroSweep 9s ease-in-out infinite; }
+
+/* Hero başlık paralaks — çok ince yukarı-aşağı float */
+@keyframes parallaxFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+.animate-parallax-float { animation: parallaxFloat 6s ease-in-out infinite; }
+
+/* FAB için ikinci, daha geniş ve daha yavaş pulse halkası */
+@keyframes fabBreathe {
+  0%   { transform: scale(1);   opacity: 0.50; }
+  60%  { transform: scale(2.0); opacity: 0;    }
+  100% { transform: scale(2.0); opacity: 0;    }
+}
+.animate-fab-breathe { animation: fabBreathe 3s ease-out infinite; }
+
+/* SCROLL REVEAL — section'lar görüş alanına girince yumuşakça yükselir */
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  filter: blur(6px);
+  transition:
+    opacity 700ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 800ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 600ms ease-out;
+  will-change: opacity, transform, filter;
+}
+.scroll-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+
+/* Yavaş gezen vertical aurora beam — ambient atmosfer için */
+@keyframes auroraDrift {
+  0%, 100% { transform: translateX(-10%) skewX(-8deg); opacity: 0.35; }
+  50%      { transform: translateX(10%) skewX(-8deg);  opacity: 0.55; }
+}
+.animate-aurora { animation: auroraDrift 18s ease-in-out infinite; }
+
+/* GÜÇLÜ KART HOVER — neon cyan + purple (spec) */
+@media (hover: hover) {
+  .city-card:hover {
+    transform: translateY(-10px) scale(1.05);
+    border-color: rgba(0, 198, 255, 0.85) !important;
+    box-shadow:
+      0 40px 80px -16px rgba(0, 0, 0, 0.85),
+      0 20px 60px rgba(0, 200, 255, 0.30),
+      0 0 0 1.5px rgba(0, 198, 255, 0.75),
+      0 0 50px -8px rgba(123, 47, 247, 0.55),
+      0 0 120px -10px rgba(241, 7, 163, 0.30) !important;
+  }
+  .city-card.is-featured:hover {
+    transform: translateY(-12px) scale(1.06);
+    border-color: rgba(0, 198, 255, 0.95) !important;
+    box-shadow:
+      0 48px 96px -16px rgba(0, 0, 0, 0.9),
+      0 22px 60px rgba(0, 200, 255, 0.40),
+      0 0 0 2px rgba(0, 198, 255, 0.85),
+      0 0 60px -8px rgba(123, 47, 247, 0.70),
+      0 0 140px -10px rgba(241, 7, 163, 0.40) !important;
+  }
+  .event-card:hover {
+    transform: translateY(-6px) scale(1.05);
+    border-color: rgba(0, 198, 255, 0.70) !important;
+    box-shadow:
+      0 20px 60px rgba(0, 200, 255, 0.25),
+      0 0 20px rgba(123, 47, 247, 0.40),
+      0 0 0 1.5px rgba(0, 198, 255, 0.55) !important;
+    background: rgba(20, 18, 50, 0.65) !important;
+  }
+  /* Stat ve tip kart hover — mor glow */
+  .stat-card:hover {
+    transform: translateY(-5px) scale(1.03);
+    box-shadow: 0 20px 60px rgba(123, 47, 247, 0.30) !important;
+  }
+  .tip-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(123, 47, 247, 0.25) !important;
+  }
+  /* Why visit kartı — spec hover */
+  .why-card:hover {
+    transform: scale(1.03);
+    box-shadow: 0 0 30px rgba(139, 92, 246, 0.50) !important;
+  }
+  /* Tips kartı — spec hover (pembe glow) */
+  .tip:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 20px rgba(236, 72, 153, 0.40) !important;
+  }
+  /* Önerilen rota kartı — spec hover (mor glow) */
+  .route-card:hover {
+    transform: scale(1.02);
+    box-shadow: 0 0 30px rgba(139, 92, 246, 0.40) !important;
+  }
+}
+
+.animate-fade-in-up { animation: fadeInUp 0.42s var(--ease-out-soft) both; }
+.animate-fade-in    { animation: fadeIn 0.28s ease-out both; }
+.animate-slide-up   { animation: slideUp 0.36s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.animate-card-enter { animation: cardEnter 0.46s var(--ease-spring) both; }
+.animate-ken-burns  { animation: kenBurns 18s ease-out both; }
+.animate-hint-swipe { animation: hintSwipe 2.4s ease-in-out infinite; }
+.animate-toast-in   { animation: toastIn 0.22s var(--ease-out-soft) both; }
+.pulse-glow         { animation: pulseGlowAccent 2.4s ease-in-out infinite; }
+
+/* ============================================================
+   GLASS SYSTEM (3 tiers, all consistent)
+   ============================================================ */
+.glass {
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.glass-row {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.glass-light {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+/* ============================================================
+   SHADOW SYSTEM
+   ============================================================ */
+.shadow-card {
+  box-shadow:
+    0 50px 100px -32px rgba(0, 0, 0, 0.8),
+    0 24px 48px -16px rgba(0, 0, 0, 0.55),
+    0 0 60px -16px rgba(139, 92, 246, 0.18),
+    0 0 100px -32px rgba(236, 72, 153, 0.10),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.10);
+}
+.shadow-floating {
+  box-shadow:
+    0 14px 36px -10px rgba(43, 90, 143, 0.55),
+    0 4px 12px -4px rgba(0, 0, 0, 0.4);
+}
+.shadow-action-like {
+  box-shadow:
+    0 12px 28px -10px rgba(39, 174, 96, 0.45),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+.shadow-action-skip {
+  box-shadow:
+    0 12px 28px -10px rgba(231, 76, 60, 0.45),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+.shadow-toast {
+  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+/* ============================================================
+   LUXURY BACKGROUND (layered radial + vignette + noise)
+   ============================================================ */
+.bg-luxury {
+  position: relative;
+  background:
+    radial-gradient(50% 40% at 12% -8%,  rgba(168, 85, 247, 0.20) 0%, transparent 60%),
+    radial-gradient(45% 38% at 92% 8%,   rgba(236, 72, 153, 0.14) 0%, transparent 60%),
+    radial-gradient(55% 45% at 95% 102%, rgba(59, 130, 246, 0.20) 0%, transparent 60%),
+    radial-gradient(40% 32% at 8% 95%,   rgba(99, 102, 241, 0.12) 0%, transparent 60%),
+    radial-gradient(70% 55% at 50% 55%,  rgba(139, 92, 246, 0.05) 0%, transparent 70%),
+    #0A0E1A;
+}
+.bg-luxury::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% 100%, transparent 50%, rgba(0, 0, 0, 0.4) 100%);
+  z-index: 0;
+}
+.bg-luxury > * { position: relative; z-index: 1; }
+
+/* SVG noise overlay — adds organic grain, kills banding on gradients */
+.bg-noise::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  z-index: 2;
+}
+
+/* ============================================================
+   SKELETON
+   ============================================================ */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(255, 255, 255, 0.10) 50%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* ============================================================
+   INTERACTION
+   ============================================================ */
+/* Unified hover/press: scale 1.02 on hover, 0.97 on press, single transition */
+.tap-bounce {
+  transition:
+    transform 180ms var(--ease-out-soft),
+    background-color 200ms ease,
+    box-shadow 220ms ease,
+    border-color 200ms ease;
+}
+.tap-bounce:active { transform: scale(0.97); }
+
+@media (hover: hover) {
+  .tap-lift:hover { transform: scale(1.02); }
+  .tap-lift:active { transform: scale(0.97); }
+}
+
+/* ============================================================
+   TYPOGRAPHY HIERARCHY UTILITIES (clamp + tracking presets)
+   ============================================================ */
+/* ============================================================
+   NEON ACTION BUTTONS — soft, interactive, hover 1.1, press 0.95
+   ============================================================ */
+.btn-neon {
+  position: relative;
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 260ms ease,
+    border-color 220ms ease,
+    background-color 220ms ease;
+  will-change: transform, box-shadow;
+}
+.btn-neon:active { transform: scale(0.95); }
+@media (hover: hover) {
+  .btn-neon:hover { transform: scale(1.1); }
+}
+
+.btn-neon-skip {
+  border-color: rgba(231, 76, 60, 0.30);
+  box-shadow:
+    0 0 0 1px rgba(231, 76, 60, 0.25),
+    0 0 18px -2px rgba(231, 76, 60, 0.32),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+@media (hover: hover) {
+  .btn-neon-skip:hover {
+    background-color: rgba(231, 76, 60, 0.10);
+    border-color: rgba(231, 76, 60, 0.55);
+    box-shadow:
+      0 0 0 1px rgba(231, 76, 60, 0.55),
+      0 0 28px 2px rgba(231, 76, 60, 0.50),
+      0 0 56px 6px rgba(231, 76, 60, 0.22),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.10);
+  }
+}
+
+.btn-neon-like {
+  border-color: rgba(39, 174, 96, 0.30);
+  box-shadow:
+    0 0 0 1px rgba(39, 174, 96, 0.25),
+    0 0 18px -2px rgba(39, 174, 96, 0.32),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+@media (hover: hover) {
+  .btn-neon-like:hover {
+    background-color: rgba(39, 174, 96, 0.10);
+    border-color: rgba(39, 174, 96, 0.55);
+    box-shadow:
+      0 0 0 1px rgba(39, 174, 96, 0.55),
+      0 0 28px 2px rgba(39, 174, 96, 0.50),
+      0 0 56px 6px rgba(39, 174, 96, 0.22),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.10);
+  }
+}
+
+.btn-neon-undo {
+  border-color: rgba(99, 102, 241, 0.25);
+  box-shadow:
+    0 0 0 1px rgba(99, 102, 241, 0.18),
+    0 0 12px -2px rgba(99, 102, 241, 0.22);
+}
+@media (hover: hover) {
+  .btn-neon-undo:hover {
+    background-color: rgba(99, 102, 241, 0.08);
+    border-color: rgba(99, 102, 241, 0.45);
+    box-shadow:
+      0 0 0 1px rgba(99, 102, 241, 0.45),
+      0 0 22px 2px rgba(99, 102, 241, 0.35);
+  }
+}
+
+/* ============================================================
+   SOLID NEON ACTION BUTTONS (filled style, like reference UI)
+   ============================================================ */
+.btn-solid {
+  position: relative;
+  color: #fff;
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 260ms ease,
+    filter 260ms ease;
+  will-change: transform;
+}
+.btn-solid:active { transform: scale(0.95); }
+@media (hover: hover) {
+  .btn-solid:hover { transform: scale(1.10); filter: brightness(1.08); }
+}
+.btn-solid-skip {
+  background: linear-gradient(180deg, #FF5A4D 0%, #C0392B 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 120, 110, 0.45),
+    0 8px 22px -6px rgba(231, 76, 60, 0.55),
+    0 0 32px -4px rgba(231, 76, 60, 0.55),
+    0 0 64px -10px rgba(231, 76, 60, 0.32),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.22);
+}
+.btn-solid-info {
+  background: linear-gradient(180deg, #4F8CFF 0%, #2563EB 100%);
+  box-shadow:
+    0 0 0 1px rgba(99, 145, 255, 0.45),
+    0 6px 18px -4px rgba(59, 130, 246, 0.5),
+    0 0 24px -4px rgba(59, 130, 246, 0.50),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.20);
+}
+/* ============================================================
+   NEON CARD — reusable hover/select state (cities + categories)
+   ============================================================ */
+.neon-card {
+  transition:
+    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 280ms ease;
+  box-shadow:
+    0 12px 32px -12px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+@media (hover: hover) {
+  .neon-card:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      0 0 0 2px rgba(79, 140, 255, 0.85),
+      0 0 22px -2px rgba(79, 140, 255, 0.55),
+      0 0 56px -8px rgba(79, 140, 255, 0.40),
+      0 18px 44px -14px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.10);
+  }
+}
+.neon-card:active { transform: scale(0.98); }
+.neon-card.is-selected {
+  box-shadow:
+    0 0 0 2px rgba(79, 140, 255, 1),
+    0 0 28px -2px rgba(79, 140, 255, 0.7),
+    0 0 64px -10px rgba(79, 140, 255, 0.50),
+    0 18px 44px -14px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+}
+
+.btn-solid-like {
+  background: linear-gradient(180deg, #2BD96B 0%, #1F8B4C 100%);
+  box-shadow:
+    0 0 0 1px rgba(80, 230, 130, 0.45),
+    0 8px 22px -6px rgba(39, 174, 96, 0.55),
+    0 0 32px -4px rgba(39, 174, 96, 0.55),
+    0 0 64px -10px rgba(39, 174, 96, 0.32),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.22);
+}
+
+.t-display { font-size: 22px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 700; }
+.t-title   { font-size: 17px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600; }
+.t-body    { font-size: 13px; line-height: 1.55; letter-spacing: -0.005em; }
+.t-caption { font-size: 11px; line-height: 1.4; letter-spacing: 0; }
+.t-micro   { font-size: 10px; line-height: 1.3; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; }

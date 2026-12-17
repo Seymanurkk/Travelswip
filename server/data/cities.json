@@ -1,0 +1,722 @@
+[
+  {
+    "id": "istanbul",
+    "name": "Istanbul",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "/istanbul/hero.jpg",
+    "description": "Doğu ile Batı'nın buluştuğu eşsiz şehir"
+  },
+  {
+    "id": "ankara",
+    "name": "Ankara",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "/cities/ankara.jpg",
+    "description": "Cumhuriyetin kalbi, tarihin başkenti"
+  },
+  {
+    "id": "izmir",
+    "name": "İzmir",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://i.pinimg.com/736x/41/f8/11/41f81145d6eb284919ee1fdfa2d57371.jpg",
+    "description": "Ege'nin güzel incisi"
+  },
+  {
+    "id": "kapadokya",
+    "name": "Kapadokya",
+    "country": "Türkiye",
+    "emoji": "🎈",
+    "image": "https://i.pinimg.com/736x/15/3a/5d/153a5d8bb7e3b55519d06ecf13cb4968.jpg",
+    "description": "Peri bacalarının büyülü diyarı"
+  },
+  {
+    "id": "antalya",
+    "name": "Antalya",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://i.pinimg.com/1200x/7f/31/db/7f31dbf951985db754e9fb398458ab20.jpg",
+    "description": "Türkuaz kıyıların başkenti"
+  },
+  {
+    "id": "canakkale",
+    "name": "Çanakkale",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/%C3%87anakkale%2C_Turkey_-_Trojan_Horse%2C_March_2022.jpg?width=1600",
+    "description": "Şehitlerin izi, Truva'nın efsanesi"
+  },
+  {
+    "id": "adana",
+    "name": "Adana",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Sabanc%C4%B1_Central_Mosque_-_Adana.jpg?width=1600",
+    "description": "Lezzetin ve kebabın başkenti"
+  },
+  {
+    "id": "adiyaman",
+    "name": "Adıyaman",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Nemrut_Da%C4%9F%C4%B1_14.jpg?width=1600",
+    "description": "Nemrut Dağı'nın başlarındaki gizem"
+  },
+  {
+    "id": "afyonkarahisar",
+    "name": "Afyonkarahisar",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "/cities/afyonkarahisar.jpg",
+    "description": "Termal sular ve sucuğun şehri"
+  },
+  {
+    "id": "agri",
+    "name": "Ağrı",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Mount_Ararat_and_the_Yerevan_skyline.jpg?width=1600",
+    "description": "Türkiye'nin zirvesi, Ağrı Dağı'nın eteği"
+  },
+  {
+    "id": "aksaray",
+    "name": "Aksaray",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ihlara.jpg?width=1600",
+    "description": "Ihlara Vadisi ve Hasandağı'nın yurdu"
+  },
+  {
+    "id": "amasya",
+    "name": "Amasya",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/%C5%9Eehzadeler_%C5%9Fehri_Amasya....jpg?width=1600",
+    "description": "Yalı evleri ve şehzadeler şehri"
+  },
+  {
+    "id": "ardahan",
+    "name": "Ardahan",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ardahan_%C3%87%C4%B1ld%C4%B1r_Lake.jpg?width=1600",
+    "description": "Çıldır Gölü ve yüksek yaylalar"
+  },
+  {
+    "id": "artvin",
+    "name": "Artvin",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Artvin_%C5%9Eav%C5%9Fat_Karag%C3%B6l%2C_yans%C4%B1malar.jpg?width=1600",
+    "description": "Yeşilin her tonu, Karadeniz cenneti"
+  },
+  {
+    "id": "aydin",
+    "name": "Aydın",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Apollon_Tap%C4%B1na%C4%9F%C4%B1%2C_Ayd%C4%B1n_-_52907737728.jpg?width=1600",
+    "description": "Antik kentler ve incir bahçeleri"
+  },
+  {
+    "id": "balikesir",
+    "name": "Balıkesir",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cunda_Island%2C_Ayval%C4%B1k.jpg?width=1600",
+    "description": "Kazdağları ve Ayvalık'ın güzelliği"
+  },
+  {
+    "id": "bartin",
+    "name": "Bartın",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/AMASRA_BARTIN_YOLU_-_panoramio.jpg?width=1600",
+    "description": "Amasra'nın ahşap evleri ve mavisi"
+  },
+  {
+    "id": "batman",
+    "name": "Batman",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Hasankeyf_P1040876_20080425150701_pano_cr.jpg?width=1600",
+    "description": "Hasankeyf'in sular altındaki tarihi"
+  },
+  {
+    "id": "bayburt",
+    "name": "Bayburt",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Bayburt_kalesi.JPG?width=1600",
+    "description": "Yüksek dağlar arasında bir kale"
+  },
+  {
+    "id": "bilecik",
+    "name": "Bilecik",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Bilecik_Orhan_Gazi_Cami_1759b.jpg?width=1600",
+    "description": "Osmanlı'nın ilk başkenti"
+  },
+  {
+    "id": "bingol",
+    "name": "Bingöl",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Y%C3%BCzen_adalar_ve_bulut.jpg?width=1600",
+    "description": "Bin gölün ve dağların şehri"
+  },
+  {
+    "id": "bitlis",
+    "name": "Bitlis",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Bitlis%2CT%C3%BCrkiye.jpg?width=1600",
+    "description": "Nemrut Krater Gölü ve Ahlat taşları"
+  },
+  {
+    "id": "bolu",
+    "name": "Bolu",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Abant_Lake%2C_Bolu_July.jpg?width=1600",
+    "description": "Yedigöller ve Abant'ın orman cenneti"
+  },
+  {
+    "id": "burdur",
+    "name": "Burdur",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Salda_lake_-_Burdur_city.jpg?width=1600",
+    "description": "Salda Gölü'nün Maldivler beyazı"
+  },
+  {
+    "id": "bursa",
+    "name": "Bursa",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Bursa%2C_Ulu_Cami%2C_interior_with_%C5%9Fad%C4%B1rvan.jpg?width=1600",
+    "description": "Yeşil türbe, Uludağ ve İskender"
+  },
+  {
+    "id": "cankiri",
+    "name": "Çankırı",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Sakaeli_Yayla_Orta_%C3%87ank%C4%B1r%C4%B1_T%C3%BCrkiye.png?width=1600",
+    "description": "Tuz mağaraları ve İlgaz Dağları"
+  },
+  {
+    "id": "corum",
+    "name": "Çorum",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Lion_Gate%2C_Hattusa_01.jpg?width=1600",
+    "description": "Hattuşa'nın Hitit başkenti"
+  },
+  {
+    "id": "denizli",
+    "name": "Denizli",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://i.pinimg.com/736x/30/e3/ed/30e3edb06bd240d0b3db36a4da39b675.jpg",
+    "description": "Pamukkale'nin beyaz travertenleri"
+  },
+  {
+    "id": "diyarbakir",
+    "name": "Diyarbakır",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Diyarbakir_city_walls_2008.jpg?width=1600",
+    "description": "Surları ve karpuzu efsane"
+  },
+  {
+    "id": "duzce",
+    "name": "Düzce",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Akcakoca_Sonbahar.JPG?width=1600",
+    "description": "Karadeniz'le Marmara'nın yeşili"
+  },
+  {
+    "id": "edirne",
+    "name": "Edirne",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/20120604_Edirne_view_from_the_top_of_the_Minaret_of_Selimiye_Mosque_Edirne_Turkey_Panoramic.jpg?width=1600",
+    "description": "Selimiye ve sınırın başkenti"
+  },
+  {
+    "id": "elazig",
+    "name": "Elazığ",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Elaz%C4%B1%C4%9F_100_2.jpg?width=1600",
+    "description": "Hazar Gölü ve Harput Kalesi"
+  },
+  {
+    "id": "erzincan",
+    "name": "Erzincan",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Kemah%2C_Erzincan_Province.jpg?width=1600",
+    "description": "Munzur'un kaynağı, dağ şehri"
+  },
+  {
+    "id": "erzurum",
+    "name": "Erzurum",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/%C3%87ifte_Minareli_Medrese_(Erzurum)_Exterior_front_side_in_2006_3278_straightened.jpg?width=1600",
+    "description": "Soğuğun ve cağ kebabının vatanı"
+  },
+  {
+    "id": "eskisehir",
+    "name": "Eskişehir",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Eskisehir_Odunpazari_Art_Museum.jpg?width=1600",
+    "description": "Lületaşı ve modern Avrupa hissi"
+  },
+  {
+    "id": "gaziantep",
+    "name": "Gaziantep",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/The_Oceanus_and_Tethys_Mosaic.jpg?width=1600",
+    "description": "Baklava, fıstık ve mozaik"
+  },
+  {
+    "id": "giresun",
+    "name": "Giresun",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Insel_von_Giresun.jpg?width=1600",
+    "description": "Fındık bahçeleri ve Aretias Adası"
+  },
+  {
+    "id": "gumushane",
+    "name": "Gümüşhane",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Karaca_Ma%C4%9Faras%C4%B1_(09).jpg?width=1600",
+    "description": "Karaca Mağarası ve dağ köyleri"
+  },
+  {
+    "id": "hakkari",
+    "name": "Hakkâri",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Hakk%C3%A2ri_Cilo_and_Sat_Mountains_jully_2023.jpg?width=1600",
+    "description": "Cilo Dağları'nın eteklerinde"
+  },
+  {
+    "id": "hatay",
+    "name": "Hatay",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Habib-i-Neccar_Camii-composite.jpg?width=1600",
+    "description": "Antakya'nın binlerce yıllık mutfağı"
+  },
+  {
+    "id": "igdir",
+    "name": "Iğdır",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ararat_Mount_from_K%C3%BClll%C3%BCk.jpg?width=1600",
+    "description": "Ağrı Dağı'na bakan ovalı"
+  },
+  {
+    "id": "isparta",
+    "name": "Isparta",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Aksu_(Isparta%2C_T%C3%BCrkei).jpg?width=1600",
+    "description": "Lavanta tarlaları ve gül kokusu"
+  },
+  {
+    "id": "kahramanmaras",
+    "name": "Kahramanmaraş",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/46000_%C3%87ukurhisar-Kahramanmara%C5%9F_Merkez-Kahramanmara%C5%9F%2C_Turkey_-_panoramio_(7).jpg?width=1600",
+    "description": "Dondurma, dağ ve maraş işi"
+  },
+  {
+    "id": "karabuk",
+    "name": "Karabük",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Safranbolu_Evleri.jpg?width=1600",
+    "description": "Safranbolu evleri ve safranı"
+  },
+  {
+    "id": "karaman",
+    "name": "Karaman",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Karaman_Main_Station.jpg?width=1600",
+    "description": "Anadolu Selçuklu'nun mirası"
+  },
+  {
+    "id": "kars",
+    "name": "Kars",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ani_ruins_and_rainbow.jpg?width=1600",
+    "description": "Anadolu'nun kar kaplı kalbi"
+  },
+  {
+    "id": "kastamonu",
+    "name": "Kastamonu",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ilgaz_Da%C4%9F%C4%B1_yolu_Kastamonu%2C_T%C3%BCrkiye.jpg?width=1600",
+    "description": "Tarihi konaklar ve pastırma"
+  },
+  {
+    "id": "kayseri",
+    "name": "Kayseri",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Kayseri_B%C3%BCr%C3%BCng%C3%BCz_Camii_ve_Erciyes_Da%C4%9F%C4%B1.jpg?width=1600",
+    "description": "Erciyes'in eteğinde mantı diyarı"
+  },
+  {
+    "id": "kilis",
+    "name": "Kilis",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Tekke_cami.jpg?width=1600",
+    "description": "Cumhuriyet'le doğan sınır şehri"
+  },
+  {
+    "id": "kirikkale",
+    "name": "Kırıkkale",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/K%C4%B1r%C4%B1kkale_-_panoramio.jpg?width=1600",
+    "description": "Kızılırmak'ın bereketi"
+  },
+  {
+    "id": "kirklareli",
+    "name": "Kırklareli",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Lake_Mert%2C_%C4%B0%C4%9Fneada_Longoz_Forest_National_Park%2C_K%C4%B1rklareli.jpg?width=1600",
+    "description": "Yıldız Dağları ve Trakya yeşili"
+  },
+  {
+    "id": "kirsehir",
+    "name": "Kırşehir",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cacabey_Medresesi_2.jpg?width=1600",
+    "description": "Ahilik ve Cacabey Medresesi"
+  },
+  {
+    "id": "kocaeli",
+    "name": "Kocaeli",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Sapanca_lake_%5E%C2%A9Abdullah_Kiyga_-_panoramio.jpg?width=1600",
+    "description": "Sapanca Gölü ve sanayi kenti"
+  },
+  {
+    "id": "konya",
+    "name": "Konya",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Mevlana_M%C3%BCzesi_02.jpg?width=1600",
+    "description": "Mevlana'nın huzur veren şehri"
+  },
+  {
+    "id": "kutahya",
+    "name": "Kütahya",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/K%C3%BCtahya_10_09_1984_Burg.jpg?width=1600",
+    "description": "Çini sanatı ve Frigya vadisi"
+  },
+  {
+    "id": "malatya",
+    "name": "Malatya",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Arslantepe_L%C3%B6wentor_Delaporte.jpg?width=1600",
+    "description": "Kayısı bahçeleri ve Aslantepe"
+  },
+  {
+    "id": "manisa",
+    "name": "Manisa",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Manisa_Mental_Health_and_Diseases_Hospital%2C_1925.png?width=1600",
+    "description": "Salihli'nin tarlaları, Ağlayan Kaya"
+  },
+  {
+    "id": "mardin",
+    "name": "Mardin",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Mardin_Bus_Station_(T%C3%BCrkiye).jpg?width=1600",
+    "description": "Taş evler ve Mezopotamya manzarası"
+  },
+  {
+    "id": "mersin",
+    "name": "Mersin",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cennet-Cehenem%2C_Mersin%2C_Turkey_-_Outside_the_cave.jpg?width=1600",
+    "description": "Cennet-Cehennem ve narenciye kokusu"
+  },
+  {
+    "id": "mugla",
+    "name": "Muğla",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Bodrum_Castle_(2017).jpg?width=1600",
+    "description": "Bodrum, Marmaris, Fethiye'nin şehri"
+  },
+  {
+    "id": "mus",
+    "name": "Muş",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Grant_Wood_-_American_Gothic_-_Google_Art_Project.jpg?width=1600",
+    "description": "Lalelerin ovası ve karlı dağlar"
+  },
+  {
+    "id": "nevsehir",
+    "name": "Nevşehir",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cappadocia_March_2006.jpg?width=1600",
+    "description": "Peri bacalarının kalbi"
+  },
+  {
+    "id": "nigde",
+    "name": "Niğde",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Aladaglar_Nigde_Turkey.jpg?width=1600",
+    "description": "Aladağlar'ın eteğinde elma bahçeleri"
+  },
+  {
+    "id": "ordu",
+    "name": "Ordu",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://i.pinimg.com/736x/1f/60/16/1f601691597d365b60579dea187e1f78.jpg",
+    "description": "Boztepe'den fındık ve denize bakış"
+  },
+  {
+    "id": "osmaniye",
+    "name": "Osmaniye",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Karatepe-Aslanta%C5%9F_National_Park_with_the_trees.jpg?width=1600",
+    "description": "Karatepe-Aslantaş'ın Hitit izleri"
+  },
+  {
+    "id": "rize",
+    "name": "Rize",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://i.pinimg.com/1200x/be/75/9a/be759a0a3531326831425b35e35be906.jpg",
+    "description": "Çay tarlaları ve sisli yaylalar"
+  },
+  {
+    "id": "sakarya",
+    "name": "Sakarya",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/TR_Sakarya_asv2021-10_img24_Urban_Park.jpg?width=1600",
+    "description": "Sapanca Gölü ve Maşukiye"
+  },
+  {
+    "id": "samsun",
+    "name": "Samsun",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Samsun_ilkad%C4%B1m_karasamsun_adalet_T%C3%BCrkiye_20240530.jpg?width=1600",
+    "description": "Atatürk'ün ilk adımları, Karadeniz'i"
+  },
+  {
+    "id": "sanliurfa",
+    "name": "Şanlıurfa",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Vulture_Stone%2C_Gobekli_Tepe%2C_Sanliurfa%2C_South-east_Anatolia%2C_Turkey.jpg?width=1600",
+    "description": "Göbeklitepe'nin tarihöncesi sırrı"
+  },
+  {
+    "id": "siirt",
+    "name": "Siirt",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/A_view_to_Botan_Valley_from_Tillo_which_is_a_town_of_Siirt_Province.jpg?width=1600",
+    "description": "Botan Vadisi ve büryan kebabı"
+  },
+  {
+    "id": "sinop",
+    "name": "Sinop",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Landmark_1536154459_85.jpg?width=1600",
+    "description": "Karadeniz'in en kuzeyi, balıkçı limanı"
+  },
+  {
+    "id": "sirnak",
+    "name": "Şırnak",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Cudi-dagh-tr-1829.jpg?width=1600",
+    "description": "Cudi Dağı ve Botan Vadisi"
+  },
+  {
+    "id": "sivas",
+    "name": "Sivas",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Divri%C4%9Fi_Great_Mosque_and_Hospital%2C_Sivas_Province.jpg?width=1600",
+    "description": "Divriği Camisi ve Kangal'ı"
+  },
+  {
+    "id": "tekirdag",
+    "name": "Tekirdağ",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Rodost%C3%B3%2C_R%C3%A1k%C3%B3czi_M%C3%BAzeum_2024_03.jpg?width=1600",
+    "description": "Köfte, ayçiçeği ve Marmara"
+  },
+  {
+    "id": "tokat",
+    "name": "Tokat",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ball%C4%B1ca_Ma%C4%9Faras%C4%B11.jpg?width=1600",
+    "description": "Ballıca Mağarası ve Niksar"
+  },
+  {
+    "id": "trabzon",
+    "name": "Trabzon",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://i.pinimg.com/1200x/ca/ed/7b/caed7bbdc48ab7227cb02df2e6eaf1e1.jpg",
+    "description": "Sümela Manastırı ve Uzungöl"
+  },
+  {
+    "id": "tunceli",
+    "name": "Tunceli",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Munzur_Valley%2C_Dersim%2C_Tunceli.jpg?width=1600",
+    "description": "Munzur Dağları'nın el değmemiş doğası"
+  },
+  {
+    "id": "usak",
+    "name": "Uşak",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/U%C5%9Fak_-_panoramio.jpg?width=1600",
+    "description": "Halı dokumacılığı ve Karun Hazineleri"
+  },
+  {
+    "id": "van",
+    "name": "Van",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Akdamar_island_Van_lake.jpg?width=1600",
+    "description": "Akdamar Adası ve gölün morluğu"
+  },
+  {
+    "id": "yalova",
+    "name": "Yalova",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Yalova_Atat%C3%BCrk_K%C3%B6%C5%9Fk%C3%BC.jpg?width=1600",
+    "description": "Termal sularda denize karışan"
+  },
+  {
+    "id": "yozgat",
+    "name": "Yozgat",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Yozgat_%C3%87aml%C4%B1k_Milli_Park%C4%B1.jpg?width=1600",
+    "description": "Çamlığı ve şehzadeler şehri"
+  },
+  {
+    "id": "zonguldak",
+    "name": "Zonguldak",
+    "country": "Türkiye",
+    "emoji": "🇹🇷",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Zonguldak_harbour_area_7910.jpg?width=1600",
+    "description": "Kömür ve Karadeniz'in sert dalgaları"
+  },
+  {
+    "id": "doguturu",
+    "name": "Doğu Turu",
+    "country": "Türkiye",
+    "emoji": "🏔️",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Mount_Ararat_and_the_Yerevan_skyline.jpg?width=1600",
+    "description": "Karlı dağlar, antik medeniyetler, ipek yolu",
+    "isTour": true,
+    "cityIds": [
+      "erzurum",
+      "erzincan",
+      "kars",
+      "ardahan",
+      "igdir",
+      "agri",
+      "van",
+      "bitlis",
+      "mus",
+      "hakkari",
+      "sirnak",
+      "mardin",
+      "diyarbakir",
+      "sanliurfa",
+      "gaziantep",
+      "kahramanmaras",
+      "adiyaman",
+      "malatya",
+      "elazig",
+      "bingol",
+      "tunceli",
+      "batman",
+      "siirt",
+      "hatay",
+      "kilis"
+    ]
+  },
+  {
+    "id": "karadenizturu",
+    "name": "Karadeniz Turu",
+    "country": "Türkiye",
+    "emoji": "🌲",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Sumela_From_Across_Valley.JPG?width=1600",
+    "description": "Yeşil yaylalar, çay tarlaları, sis",
+    "isTour": true,
+    "cityIds": [
+      "sinop",
+      "samsun",
+      "ordu",
+      "giresun",
+      "trabzon",
+      "rize",
+      "artvin",
+      "bartin",
+      "zonguldak",
+      "duzce",
+      "kastamonu",
+      "bolu",
+      "tokat",
+      "amasya",
+      "corum",
+      "gumushane",
+      "bayburt"
+    ]
+  }
+]

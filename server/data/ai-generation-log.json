@@ -1,0 +1,99 @@
+{
+  "completed": [
+    "adana",
+    "konya",
+    "adiyaman",
+    "afyonkarahisar",
+    "agri",
+    "aksaray",
+    "artvin",
+    "balikesir",
+    "bartin",
+    "batman",
+    "bayburt",
+    "bingol",
+    "bitlis",
+    "bolu",
+    "cankiri",
+    "diyarbakir",
+    "denizli"
+  ],
+  "failed": [
+    {
+      "id": "amasya",
+      "msg": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googl",
+      "ts": 1777324231798
+    },
+    {
+      "id": "ardahan",
+      "msg": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googl",
+      "ts": 1777324293329
+    },
+    {
+      "id": "aydin",
+      "msg": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googl",
+      "ts": 1777324389801
+    },
+    {
+      "id": "bilecik",
+      "msg": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googl",
+      "ts": 1777324618148
+    },
+    {
+      "id": "burdur",
+      "msg": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googl",
+      "ts": 1777324845796
+    },
+    {
+      "id": "bursa",
+      "msg": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googl",
+      "ts": 1777324906414
+    },
+    {
+      "id": "corum",
+      "msg": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googl",
+      "ts": 1777324996325
+    },
+    {
+      "id": "denizli",
+      "msg": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googl",
+      "ts": 1777325056842
+    },
+    {
+      "id": "amasya",
+      "msg": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googl",
+      "ts": 1777326324577
+    },
+    {
+      "id": "ardahan",
+      "msg": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googl",
+      "ts": 1777326387336
+    },
+    {
+      "id": "aydin",
+      "msg": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googl",
+      "ts": 1777326447856
+    },
+    {
+      "id": "bilecik",
+      "msg": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googl",
+      "ts": 1777326508283
+    },
+    {
+      "id": "burdur",
+      "msg": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googl",
+      "ts": 1777326568894
+    },
+    {
+      "id": "bursa",
+      "msg": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googl",
+      "ts": 1777326629310
+    },
+    {
+      "id": "corum",
+      "msg": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googl",
+      "ts": 1777326689817
+    }
+  ],
+  "skipped": []
+}
