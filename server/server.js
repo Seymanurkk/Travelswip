@@ -11,6 +11,7 @@ const eventsRouter = require('./routes/events');
 const searchRouter = require('./routes/search');
 const userRouter = require('./routes/user');
 const adminRouter = require('./routes/admin');
+const coverageRouter = require('./routes/coverage');
 const imagesRouter = require('./routes/images');
 const { STORAGE_DIR, PUBLIC_URL_PREFIX, ensureDirs } = require('./lib/imageCache');
 const { buildEmbeddings } = require('./ai/embeddings');
@@ -31,6 +32,7 @@ app.use('/api/events', eventsRouter);
 app.use('/api/search', searchRouter);
 app.use('/api/user', userRouter);
 app.use('/api/admin', adminRouter);
+app.use('/api/coverage', coverageRouter);
 app.use('/api/images', imagesRouter);
 
 // Serve cached Gemini-generated place images (local PNG/WebP storage)
