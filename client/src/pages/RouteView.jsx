@@ -1,15 +1,22 @@
-import { useState, useEffect, useRef, useMemo } from 'react'
-import { buildGoogleMapsDirectionsUrl, openInGoogleMaps } from '../lib/maps'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import {
-  saveRouteRecord,
-  markTripCompleted,
-  toggleFavoritePlace,
-  isPlaceFavorited,
+  buildMultiStopRouteUrl,
+  buildSingleDirectionUrl,
+  openInGoogleMaps,
+} from '../lib/maps'
+import {
+  saveRouteItem,
+  getSavedPlaces,
+  toggleSavedPlace,
+  addPlacesToPool,
 } from '../lib/storage'
 
 function fmtShort(min) {
-  const h = Math.floor(min / 60)
-  const m = min % 60
+  const mTotal = Math.round(min || 0)
+  const h = Math.floor(mTotal / 60)
+  const m = mTotal % 60
   if (h === 0) return `${m}dk`
   if (m === 0) return `${h}sa`
   return `${h}sa ${m}dk`
@@ -18,38 +25,26 @@ function fmtShort(min) {
 function formatTripRangeShort(tripDates) {
   if (!tripDates?.start || !tripDates?.end) return ''
   const opts = { day: 'numeric', month: 'short' }
-  const s = new Date(tripDates.start).toLocaleDateString('tr-TR', opts)
-  const e = new Date(tripDates.end).toLocaleDateString('tr-TR', opts)
+  const s = new Date(`${tripDates.start}T00:00:00`).toLocaleDateString('tr-TR', opts)
+  const e = new Date(`${tripDates.end}T00:00:00`).toLocaleDateString('tr-TR', opts)
   return `${s} – ${e}`
 }
 
-function navigateTo(lat, lng, mode = 'walking') {
-  openInGoogleMaps(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=${mode}`)
-}
-
-function openFullRoute(stops, mode = 'walking', startLocation = null) {
-  const url = buildGoogleMapsDirectionsUrl(stops, mode, startLocation)
-  if (url) openInGoogleMaps(url)
-}
-
-function getTimeSlotLabel(timeStr) {
-  if (!timeStr || !String(timeStr).includes(':')) return null
-  const [h] = String(timeStr).split(':').map(Number)
-  if (h < 12) return { key: 'morning', label: '🌅 Sabah', color: 'text-amber-300 bg-amber-500/15 border-amber-400/30' }
-  if (h < 17) return { key: 'afternoon', label: '☀️ Öğle', color: 'text-sky-300 bg-sky-500/15 border-sky-400/30' }
-  return { key: 'evening', label: '🌙 Akşam', color: 'text-purple-300 bg-purple-500/15 border-purple-400/30' }
-}
-
-// Renkli durak paleti — her durak için döngüsel
 const STOP_COLORS = [
-  { hex: '#A855F7', tint: 'rgba(168,85,247,0.14)', soft: 'rgba(168,85,247,0.22)', glow: 'rgba(168,85,247,0.35)' }, // purple
-  { hex: '#3B82F6', tint: 'rgba(59,130,246,0.14)',  soft: 'rgba(59,130,246,0.22)',  glow: 'rgba(59,130,246,0.35)'  }, // blue
-  { hex: '#10B981', tint: 'rgba(16,185,129,0.14)',  soft: 'rgba(16,185,129,0.22)',  glow: 'rgba(16,185,129,0.35)'  }, // green
-  { hex: '#F59E0B', tint: 'rgba(245,158,11,0.14)',  soft: 'rgba(245,158,11,0.22)',  glow: 'rgba(245,158,11,0.35)'  }, // amber
-  { hex: '#EC4899', tint: 'rgba(236,72,153,0.14)',  soft: 'rgba(236,72,153,0.22)',  glow: 'rgba(236,72,153,0.35)'  }, // pink
-  { hex: '#06B6D4', tint: 'rgba(6,182,212,0.14)',   soft: 'rgba(6,182,212,0.22)',   glow: 'rgba(6,182,212,0.35)'   }, // cyan
+  { hex: '#A855F7', tint: 'rgba(168,85,247,0.14)', soft: 'rgba(168,85,247,0.28)', glow: 'rgba(168,85,247,0.35)' },
+  { hex: '#3B82F6', tint: 'rgba(59,130,246,0.14)', soft: 'rgba(59,130,246,0.28)', glow: 'rgba(59,130,246,0.35)' },
+  { hex: '#10B981', tint: 'rgba(16,185,129,0.14)', soft: 'rgba(16,185,129,0.28)', glow: 'rgba(16,185,129,0.35)' },
+  { hex: '#F59E0B', tint: 'rgba(245,158,11,0.14)', soft: 'rgba(245,158,11,0.28)', glow: 'rgba(245,158,11,0.35)' },
+  { hex: '#EC4899', tint: 'rgba(236,72,153,0.14)', soft: 'rgba(236,72,153,0.28)', glow: 'rgba(236,72,153,0.35)' },
+  { hex: '#06B6D4', tint: 'rgba(6,182,212,0.14)', soft: 'rgba(6,182,212,0.28)', glow: 'rgba(6,182,212,0.35)' },
 ]
 const colorFor = (i) => STOP_COLORS[i % STOP_COLORS.length]
+
+const PERIOD_META = {
+  morning: { label: 'Sabah Programı', emoji: '🌅', color: '#FBBF24' },
+  afternoon: { label: 'Öğle & Öğleden Sonra', emoji: '☀️', color: '#A855F7' },
+  evening: { label: 'Akşam Programı', emoji: '🌙', color: '#EC4899' },
+}
 
 const TILE_LAYERS = {
   streets: {
@@ -61,103 +56,107 @@ const TILE_LAYERS = {
   satellite: {
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     attribution: '© Esri',
+    maxZoom: 19,
   },
 }
 
-// Tüm harita marker'ları için tek mor renk (referansa uygun)
 const MAP_MARKER_COLOR = '#A855F7'
 const MAP_MARKER_GLOW = 'rgba(168,85,247,0.55)'
 
-// Leaflet haritasını CDN'den yükleyip render eden bileşen
-function RouteMap({ stops, geometry, mode, tileType = 'streets', zoomControl = true }) {
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+function RouteMap({ stops, geometry, mode, startPoint = null, tileType = 'streets', zoomControl = true }) {
   const mapRef = useRef(null)
   const mapInstance = useRef(null)
   const tileRef = useRef(null)
 
   useEffect(() => {
-    if (!stops || stops.length === 0) return
+    if (!stops || stops.length === 0 || !mapRef.current) return
 
-    if (!document.getElementById('leaflet-css')) {
-      const link = document.createElement('link')
-      link.id = 'leaflet-css'
-      link.rel = 'stylesheet'
-      link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
-      document.head.appendChild(link)
+    if (mapInstance.current) {
+      mapInstance.current.remove()
+      mapInstance.current = null
     }
 
-    const loadLeaflet = () => new Promise((resolve) => {
-      if (window.L) { resolve(window.L); return }
-      const script = document.createElement('script')
-      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
-      script.onload = () => resolve(window.L)
-      script.onerror = () => resolve(null)
-      document.head.appendChild(script)
+    const map = L.map(mapRef.current, { zoomControl })
+    mapInstance.current = map
+
+    const initial = TILE_LAYERS[tileType] || TILE_LAYERS.streets
+    tileRef.current = L.tileLayer(initial.url, {
+      attribution: initial.attribution,
+      subdomains: initial.subdomains,
+      maxZoom: initial.maxZoom,
+    }).addTo(map)
+
+    const lineColor = mode === 'driving' ? '#F59E0B' : MAP_MARKER_COLOR
+    const markers = []
+
+    if (startPoint && typeof startPoint.lat === 'number' && typeof startPoint.lng === 'number') {
+      const startIcon = L.divIcon({
+        className: '',
+        html: `<div style="background:#10B981;color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border:2px solid #fff;box-shadow:0 4px 16px rgba(16,185,129,0.65)">★</div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15],
+      })
+      markers.push(
+        L.marker([startPoint.lat, startPoint.lng], { icon: startIcon })
+          .addTo(map)
+          .bindPopup(`<b>Başlangıç Noktası</b><br/>${escapeHtml(startPoint.label || 'Konumun')}`)
+      )
+    }
+
+    stops.forEach((stop, i) => {
+      if (typeof stop.lat !== 'number' || typeof stop.lng !== 'number') return
+      const icon = L.divIcon({
+        className: '',
+        html: `<div style="background:${MAP_MARKER_COLOR};color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border:2px solid #fff;box-shadow:0 4px 16px ${MAP_MARKER_GLOW},0 0 0 4px rgba(168,85,247,0.18)">${i + 1}</div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15],
+      })
+      const travelInfo = i > 0 && stop.travelTimeFromPrev
+        ? `<br/><span style="color:#888">${mode === 'driving' ? '🚗' : '🚶'} ${stop.travelTimeFromPrev} dk · ${stop.distanceFromPrev} km</span>`
+        : ''
+      markers.push(
+        L.marker([stop.lat, stop.lng], { icon })
+          .addTo(map)
+          .bindPopup(`<b>${i + 1}. ${escapeHtml(stop.name)}</b><br/>${escapeHtml(stop.scheduledStart)}–${escapeHtml(stop.scheduledEnd)}${travelInfo}`)
+      )
     })
 
-    let cancelled = false
-    loadLeaflet().then(L => {
-      if (!L || !mapRef.current || cancelled) return
+    if (geometry?.coordinates?.length > 0) {
+      const latlngs = geometry.coordinates.map(([lng, lat]) => [lat, lng])
+      L.polyline(latlngs, { color: lineColor, weight: 4, opacity: 0.95, dashArray: '10 8', lineCap: 'round' }).addTo(map)
+    } else if (stops.length >= 2) {
+      const latlngs = stops.map(s => [s.lat, s.lng])
+      L.polyline(latlngs, { color: lineColor, weight: 4, opacity: 0.9, dashArray: '10 8', lineCap: 'round' }).addTo(map)
+    }
 
-      if (mapInstance.current) {
-        mapInstance.current.remove()
-        mapInstance.current = null
-      }
-
-      const map = L.map(mapRef.current, { zoomControl })
-      mapInstance.current = map
-
-      const initial = TILE_LAYERS[tileType] || TILE_LAYERS.streets
-      tileRef.current = L.tileLayer(initial.url, {
-        attribution: initial.attribution,
-        subdomains: initial.subdomains,
-        maxZoom: initial.maxZoom,
-      }).addTo(map)
-
-      const lineColor = mode === 'driving' ? '#F59E0B' : MAP_MARKER_COLOR
-
-      const markers = stops.map((stop, i) => {
-        const icon = L.divIcon({
-          className: '',
-          html: `<div style="background:${MAP_MARKER_COLOR};color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border:2px solid #fff;box-shadow:0 4px 16px ${MAP_MARKER_GLOW},0 0 0 4px rgba(168,85,247,0.18)">${i + 1}</div>`,
-          iconSize: [30, 30],
-          iconAnchor: [15, 15],
-        })
-        const travelInfo = i > 0 && stop.travelTimeFromPrev
-          ? `<br/><span style="color:#888">${mode === 'driving' ? '🚗' : '🚶'} ${stop.travelTimeFromPrev} dk · ${stop.distanceFromPrev} km</span>`
-          : ''
-        return L.marker([stop.lat, stop.lng], { icon })
-          .addTo(map)
-          .bindPopup(`<b>${i + 1}. ${stop.name}</b><br/>${stop.scheduledStart}–${stop.scheduledEnd}${travelInfo}`)
-      })
-
-      // Kesikli mor çizgi (referansa uygun)
-      if (geometry && geometry.coordinates && geometry.coordinates.length > 0) {
-        const latlngs = geometry.coordinates.map(([lng, lat]) => [lat, lng])
-        L.polyline(latlngs, { color: lineColor, weight: 4, opacity: 0.95, dashArray: '10 8', lineCap: 'round' }).addTo(map)
-      } else {
-        const latlngs = stops.map(s => [s.lat, s.lng])
-        L.polyline(latlngs, { color: lineColor, weight: 4, opacity: 0.95, dashArray: '10 8', lineCap: 'round' }).addTo(map)
-      }
-
+    if (markers.length === 1) {
+      map.setView(markers[0].getLatLng(), 14)
+    } else if (markers.length > 1) {
       const group = L.featureGroup(markers)
       map.fitBounds(group.getBounds().pad(0.25))
-    })
+    }
 
     return () => {
-      cancelled = true
       if (mapInstance.current) {
         mapInstance.current.remove()
         mapInstance.current = null
       }
     }
-  }, [stops, geometry, mode, zoomControl])
+  }, [stops, geometry, mode, startPoint, zoomControl])
 
-  // Tile değişimi — harita yeniden kurmadan layer swap
   useEffect(() => {
-    if (!mapInstance.current || !window.L) return
+    if (!mapInstance.current) return
     const cfg = TILE_LAYERS[tileType] || TILE_LAYERS.streets
     if (tileRef.current) mapInstance.current.removeLayer(tileRef.current)
-    tileRef.current = window.L.tileLayer(cfg.url, {
+    tileRef.current = L.tileLayer(cfg.url, {
       attribution: cfg.attribution,
       subdomains: cfg.subdomains,
       maxZoom: cfg.maxZoom,
@@ -167,7 +166,6 @@ function RouteMap({ stops, geometry, mode, tileType = 'streets', zoomControl = t
   return <div ref={mapRef} style={{ width: '100%', height: '100%' }} />
 }
 
-// SVG ikonlar
 const IconBack = (p) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" {...p}>
     <path d="M15 18l-6-6 6-6" />
@@ -239,13 +237,6 @@ const IconBookmark = (p) => (
     <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z" />
   </svg>
 )
-const IconRoute = (p) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}>
-    <path d="M5 17a3 3 0 100-6 3 3 0 000 6z" />
-    <path d="M19 7a3 3 0 100-6 3 3 0 000 6z" />
-    <path d="M8 14h6a3 3 0 003-3V7" />
-  </svg>
-)
 const IconExpand = (p) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}>
     <path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4" />
@@ -256,429 +247,21 @@ const IconClose = (p) => (
     <path d="M18 6L6 18M6 6l12 12" />
   </svg>
 )
-const IconSparkles = (p) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" {...p}>
-    <path d="M12 2l1.5 4.5L18 8l-4.5 1.5L12 14l-1.5-4.5L6 8l4.5-1.5L12 2zM5 15l.75 2.25L8 18l-2.25.75L5 21l-.75-2.25L2 18l2.25-.75L5 15zM19 14l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3z"/>
-  </svg>
-)
 
-// Haversine — iki koordinat arası km
-function haversineKm(lat1, lng1, lat2, lng2) {
-  const R = 6371
-  const dLat = (lat2 - lat1) * Math.PI / 180
-  const dLng = (lng2 - lng1) * Math.PI / 180
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(a))
-}
-
-// Saat string ('HH:MM') → bir başvuru tarihinde dakika
-function hhmmToMinutes(hhmm) {
-  const [h, m] = hhmm.split(':').map(Number)
-  return h * 60 + m
-}
-function minutesToHHMM(min) {
-  const h = Math.floor((min % 1440) / 60)
-  const m = Math.floor(min % 60)
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
-}
-
-// Karışık rota: etkinlikler zaman çapası, yerler aralara yerleşir
-//   - events: hard startsAt'a sabitlenir
-//   - places: aralarda ve sonda kalan zamana yerleştirilir (öncelik: rating)
-function buildMixedRoute(likedItems, startTime = '09:00', mode = 'walking') {
-  if (!likedItems || likedItems.length === 0) return null
-
-  const events = likedItems
-    .filter(i => i.type === 'event' || i.startsAt)
-    .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt))
-  const places = likedItems
-    .filter(i => i.type !== 'event' && !i.startsAt)
-    .sort((a, b) => (b.rating || 0) - (a.rating || 0))
-
-  // Hiç etkinlik yoksa — saf event helper'ına düş, ama events ile uyumlu olur
-  if (events.length === 0 && places.length === 0) return null
-
-  // Anchor günü etkinliklerden, yoksa bugün
-  const anchor = events.length > 0 ? new Date(events[0].startsAt) : new Date()
-  const dayStart = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate(), ...startTime.split(':').map(Number))
-
-  const speedKmh = mode === 'driving' ? 30 : 5
-  const travelMin = (a, b) => {
-    if (!a || !b) return 0
-    const dKm = haversineKm(a.lat, a.lng, b.lat, b.lng)
-    return Math.round((dKm / speedKmh) * 60)
+function getPriceLabel(p) {
+  if (!p?.price) return 'Ücretsiz'
+  if (typeof p.price === 'object') {
+    if (p.price.isFree) return 'Ücretsiz'
+    if (p.price.from != null) return `${p.price.from} ${p.price.currency === 'TRY' ? 'TL' : (p.price.currency || 'TL')}`
+    if (p.price.adult != null) return p.price.adult
   }
-  const distKm = (a, b) => a && b ? +haversineKm(a.lat, a.lng, b.lat, b.lng).toFixed(2) : 0
-
-  const schedule = []
-  let cursor = new Date(dayStart) // mevcut zaman
-  let placeIdx = 0
-  let prev = null // önceki durak
-
-  const addStop = (item, scheduledStart, scheduledEnd) => {
-    const tt = travelMin(prev, item)
-    const dd = distKm(prev, item)
-    schedule.push({
-      ...item,
-      scheduledStart: `${String(scheduledStart.getHours()).padStart(2,'0')}:${String(scheduledStart.getMinutes()).padStart(2,'0')}`,
-      scheduledEnd:   `${String(scheduledEnd.getHours()).padStart(2,'0')}:${String(scheduledEnd.getMinutes()).padStart(2,'0')}`,
-      travelTimeFromPrev: prev ? tt : 0,
-      distanceFromPrev: prev ? dd : 0,
-      dayNumber: 1,
-    })
-    prev = item
-    cursor = new Date(scheduledEnd)
-  }
-
-  // Her event için: önce aralara fit edilebilen yerleri ekle, sonra event
-  for (const event of events) {
-    const evStart = new Date(event.startsAt)
-    const evEnd = new Date(event.endsAt)
-
-    // Bu event'ten önce yer fit et
-    while (placeIdx < places.length) {
-      const place = places[placeIdx]
-      const visitMin = place.duration || 60
-      const travelToPlace = travelMin(prev, place)
-      const placeStart = new Date(cursor.getTime() + travelToPlace * 60000)
-      const placeEnd = new Date(placeStart.getTime() + visitMin * 60000)
-      const travelToEvent = travelMin(place, event)
-      const arriveAtEvent = new Date(placeEnd.getTime() + travelToEvent * 60000)
-
-      // Sığar mı?
-      if (arriveAtEvent.getTime() > evStart.getTime()) break
-
-      addStop(place, placeStart, placeEnd)
-      placeIdx++
-    }
-
-    // Event'i ekle (sabit saatler)
-    const tt = travelMin(prev, event)
-    const dd = distKm(prev, event)
-    schedule.push({
-      ...event,
-      scheduledStart: `${String(evStart.getHours()).padStart(2,'0')}:${String(evStart.getMinutes()).padStart(2,'0')}`,
-      scheduledEnd:   `${String(evEnd.getHours()).padStart(2,'0')}:${String(evEnd.getMinutes()).padStart(2,'0')}`,
-      travelTimeFromPrev: prev ? tt : 0,
-      distanceFromPrev: prev ? dd : 0,
-      dayNumber: 1,
-    })
-    prev = event
-    cursor = new Date(evEnd)
-  }
-
-  // Son event'ten sonra (veya hiç event yoksa, baştan) kalan yerleri sığdır
-  while (placeIdx < places.length) {
-    const place = places[placeIdx]
-    const visitMin = place.duration || 60
-    const travelToPlace = travelMin(prev, place)
-    const placeStart = new Date(cursor.getTime() + travelToPlace * 60000)
-    const placeEnd = new Date(placeStart.getTime() + visitMin * 60000)
-
-    // 24:00'ı geçmesin
-    if (placeStart.getDate() !== dayStart.getDate() || placeEnd.getDate() !== dayStart.getDate()) {
-      // Sınırı aşıyor — durdur
-      break
-    }
-
-    addStop(place, placeStart, placeEnd)
-    placeIdx++
-  }
-
-  // Toplamlar
-  let totalTravelTime = 0, totalDistance = 0, totalDuration = 0
-  let totalAdult = 0, totalStudent = 0, totalTourist = 0
-  for (const s of schedule) {
-    totalTravelTime += s.travelTimeFromPrev || 0
-    totalDistance += s.distanceFromPrev || 0
-    totalDuration += s.duration || 0
-    if (s.price?.from) totalAdult += s.price.from
-    if (s.price?.adult && typeof s.price.adult === 'number') totalAdult += s.price.adult
-  }
-
-  const day = {
-    dayNumber: 1,
-    stops: schedule,
-    totalDuration,
-    totalTravelTime,
-    totalDistance: +totalDistance.toFixed(1),
-    budget: { adult: totalAdult, student: totalStudent, tourist: totalTourist },
-    geometry: null,
-  }
-
-  return {
-    route: schedule,
-    days: [day],
-    totalDays: 1,
-    totalPlaces: schedule.length,
-    totalDuration,
-    totalTravelTime,
-    totalDistance: +totalDistance.toFixed(1),
-    totalBudget: day.budget,
-    geometry: null,
-    mode,
-    osrmUsed: false,
-    droppedCount: likedItems.length - schedule.length,
-    isMixedRoute: events.length > 0 && places.length > 0,
-    isEventsRoute: events.length > 0 && places.length === 0,
-  }
-}
-
-// Çok günlü rota: tripDates aralığında etkinlikleri kendi günlerine sabitler,
-// yerleri günlere paylaştırır (round-robin), her gün için saat sırası kurar
-function buildMultiDayRoute(likedItems, tripDates, startTime = '09:00', mode = 'walking') {
-  if (!likedItems || likedItems.length === 0) return null
-  if (!tripDates?.start || !tripDates?.days) return null
-
-  const tripStart = new Date(tripDates.start)
-  tripStart.setHours(0, 0, 0, 0)
-  const dayCount = Math.max(1, tripDates.days)
-
-  const events = likedItems.filter(i => i.startsAt)
-  const places = likedItems
-    .filter(i => !i.startsAt)
-    .sort((a, b) => (b.rating || 0) - (a.rating || 0))
-
-  // Etkinlikleri hangi güne düştüğüne göre grupla
-  const eventsByDay = Array.from({ length: dayCount }, () => [])
-  const dropped = []
-  for (const ev of events) {
-    const d = new Date(ev.startsAt)
-    const dDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-    const diff = Math.floor((dDay - tripStart.getTime()) / (1000 * 60 * 60 * 24))
-    if (diff < 0 || diff >= dayCount) {
-      dropped.push(ev)
-      continue
-    }
-    eventsByDay[diff].push(ev)
-  }
-  // Her gün için etkinlikleri saate göre sırala
-  for (const arr of eventsByDay) {
-    arr.sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt))
-  }
-
-  // Yerleri günlere round-robin paylaştır
-  const placesByDay = Array.from({ length: dayCount }, () => [])
-  places.forEach((p, idx) => placesByDay[idx % dayCount].push(p))
-
-  const speedKmh = mode === 'driving' ? 30 : 5
-  const travelMin = (a, b) => {
-    if (!a || !b) return 0
-    const dKm = haversineKm(a.lat, a.lng, b.lat, b.lng)
-    return Math.round((dKm / speedKmh) * 60)
-  }
-  const distKm = (a, b) => a && b ? +haversineKm(a.lat, a.lng, b.lat, b.lng).toFixed(2) : 0
-  const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-
-  const days = []
-  let allStops = []
-  let totalDuration = 0, totalTravelTime = 0, totalDistance = 0, totalAdult = 0
-
-  for (let dayIdx = 0; dayIdx < dayCount; dayIdx++) {
-    const dayDate = new Date(tripStart)
-    dayDate.setDate(tripStart.getDate() + dayIdx)
-    const dayEvents = eventsByDay[dayIdx]
-    const dayPlaces = placesByDay[dayIdx]
-
-    const [sh, sm] = (startTime || '09:00').split(':').map(Number)
-    const dayStart = new Date(dayDate)
-    dayStart.setHours(sh, sm, 0, 0)
-
-    const schedule = []
-    let cursor = new Date(dayStart)
-    let placeIdx = 0
-    let prev = null
-
-    const addPlace = (place, sStart, sEnd) => {
-      const tt = travelMin(prev, place)
-      const dd = distKm(prev, place)
-      schedule.push({
-        ...place,
-        scheduledStart: hhmm(sStart),
-        scheduledEnd: hhmm(sEnd),
-        travelTimeFromPrev: prev ? tt : 0,
-        distanceFromPrev: prev ? dd : 0,
-        dayNumber: dayIdx + 1,
-      })
-      prev = place
-      cursor = new Date(sEnd)
-    }
-
-    // Her etkinlik için: önce aralara fit edilebilen yerleri ekle, sonra etkinliği ekle
-    for (const event of dayEvents) {
-      const evStart = new Date(event.startsAt)
-      const evEnd = new Date(event.endsAt)
-
-      while (placeIdx < dayPlaces.length) {
-        const place = dayPlaces[placeIdx]
-        const visitMin = place.duration || 60
-        const travelToPlace = travelMin(prev, place)
-        const placeStart = new Date(cursor.getTime() + travelToPlace * 60000)
-        const placeEnd = new Date(placeStart.getTime() + visitMin * 60000)
-        const travelToEvent = travelMin(place, event)
-        const arriveAtEvent = new Date(placeEnd.getTime() + travelToEvent * 60000)
-        if (arriveAtEvent.getTime() > evStart.getTime()) break
-        addPlace(place, placeStart, placeEnd)
-        placeIdx++
-      }
-
-      const tt = travelMin(prev, event)
-      const dd = distKm(prev, event)
-      schedule.push({
-        ...event,
-        scheduledStart: hhmm(evStart),
-        scheduledEnd: hhmm(evEnd),
-        travelTimeFromPrev: prev ? tt : 0,
-        distanceFromPrev: prev ? dd : 0,
-        dayNumber: dayIdx + 1,
-      })
-      prev = event
-      cursor = new Date(evEnd)
-    }
-
-    // Kalan yerleri gün sonuna kadar sığdır
-    while (placeIdx < dayPlaces.length) {
-      const place = dayPlaces[placeIdx]
-      const visitMin = place.duration || 60
-      const travelToPlace = travelMin(prev, place)
-      const placeStart = new Date(cursor.getTime() + travelToPlace * 60000)
-      const placeEnd = new Date(placeStart.getTime() + visitMin * 60000)
-      // Gün dışına çıkmasın (24:00 sınırı)
-      if (placeStart.getDate() !== dayStart.getDate() || placeEnd.getDate() !== dayStart.getDate()) break
-      addPlace(place, placeStart, placeEnd)
-      placeIdx++
-    }
-
-    // Sığmayanlar — sonraki güne aktar (en yakın boş güne)
-    while (placeIdx < dayPlaces.length) {
-      const overflow = dayPlaces[placeIdx]
-      let target = -1
-      for (let k = dayIdx + 1; k < dayCount; k++) {
-        if (placesByDay[k].length < (placesByDay[dayIdx].length + 2)) { target = k; break }
-      }
-      if (target === -1) { dropped.push(overflow); placeIdx++; continue }
-      placesByDay[target].push(overflow)
-      placeIdx++
-    }
-
-    let dayTravelTime = 0, dayDistance = 0, dayDuration = 0, dayAdult = 0
-    for (const s of schedule) {
-      dayTravelTime += s.travelTimeFromPrev || 0
-      dayDistance += s.distanceFromPrev || 0
-      dayDuration += s.duration || 0
-      if (s.price?.from) dayAdult += s.price.from
-      if (s.price?.adult && typeof s.price.adult === 'number') dayAdult += s.price.adult
-    }
-
-    totalDuration += dayDuration
-    totalTravelTime += dayTravelTime
-    totalDistance += dayDistance
-    totalAdult += dayAdult
-    allStops = [...allStops, ...schedule]
-
-    days.push({
-      dayNumber: dayIdx + 1,
-      dayDate: dayDate.toISOString(),
-      stops: schedule,
-      totalDuration: dayDuration,
-      totalTravelTime: dayTravelTime,
-      totalDistance: +dayDistance.toFixed(1),
-      budget: { adult: dayAdult, student: 0, tourist: 0 },
-      geometry: null,
-    })
-  }
-
-  return {
-    route: allStops,
-    days,
-    totalDays: dayCount,
-    totalPlaces: allStops.length,
-    totalDuration,
-    totalTravelTime,
-    totalDistance: +totalDistance.toFixed(1),
-    totalBudget: { adult: totalAdult, student: 0, tourist: 0 },
-    geometry: null,
-    mode,
-    osrmUsed: false,
-    droppedCount: dropped.length,
-    isMultiDayRoute: true,
-    isMixedRoute: events.length > 0 && places.length > 0,
-  }
-}
-
-// Etkinliklerden client-side rota oluştur (saat sırasına göre, haversine ile mesafe)
-function buildEventsRoute(likedEvents, mode = 'walking') {
-  if (!likedEvents || likedEvents.length === 0) return null
-
-  // startsAt'a göre sırala
-  const sorted = [...likedEvents].sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt))
-
-  const speedKmh = mode === 'driving' ? 30 : 5
-  let totalTravelTime = 0
-  let totalDistance = 0
-  let totalDuration = 0
-  let totalAdult = 0, totalStudent = 0, totalTourist = 0
-
-  const stops = sorted.map((ev, i) => {
-    const start = new Date(ev.startsAt)
-    const end = new Date(ev.endsAt)
-    const scheduledStart = `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`
-    const scheduledEnd = `${String(end.getHours()).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}`
-
-    let travelTimeFromPrev = 0
-    let distanceFromPrev = 0
-    if (i > 0) {
-      const prev = sorted[i - 1]
-      distanceFromPrev = +haversineKm(prev.lat, prev.lng, ev.lat, ev.lng).toFixed(2)
-      travelTimeFromPrev = Math.round((distanceFromPrev / speedKmh) * 60)
-    }
-
-    totalTravelTime += travelTimeFromPrev
-    totalDistance += distanceFromPrev
-    totalDuration += ev.duration || 0
-    if (ev.price?.from) totalAdult += ev.price.from
-
-    return {
-      ...ev,
-      scheduledStart,
-      scheduledEnd,
-      travelTimeFromPrev,
-      distanceFromPrev,
-      dayNumber: 1,
-    }
-  })
-
-  const day = {
-    dayNumber: 1,
-    stops,
-    totalDuration,
-    totalTravelTime,
-    totalDistance: +totalDistance.toFixed(1),
-    budget: { adult: totalAdult, student: totalStudent, tourist: totalTourist },
-    geometry: null,
-  }
-
-  return {
-    route: stops,
-    days: [day],
-    totalDays: 1,
-    totalPlaces: stops.length,
-    totalDuration,
-    totalTravelTime,
-    totalDistance: +totalDistance.toFixed(1),
-    totalBudget: day.budget,
-    geometry: null,
-    mode,
-    osrmUsed: false,
-    droppedCount: 0,
-    isEventsRoute: true,
-  }
+  return String(p.price)
 }
 
 export default function RouteView({
   city,
-  likedPlaces,
-  filters,
+  likedPlaces = [],
+  filters = { startTime: '09:00', maxHours: 8 },
   mode: appMode = 'tour',
   tripDates = null,
   initialSavedRoute = null,
@@ -688,131 +271,92 @@ export default function RouteView({
   const [route, setRoute] = useState(initialSavedRoute?.routeData || null)
   const [loading, setLoading] = useState(!initialSavedRoute?.routeData)
   const [error, setError] = useState(null)
+  const [retryKey, setRetryKey] = useState(0)
+
   const [expandedId, setExpandedId] = useState(null)
   const [showMobileMap, setShowMobileMap] = useState(false)
   const [fullscreenMap, setFullscreenMap] = useState(false)
   const [mode, setMode] = useState(initialSavedRoute?.mode || 'walking')
   const [activeDayIdx, setActiveDayIdx] = useState(0)
   const [showBudget, setShowBudget] = useState(false)
-  const [saved, setSaved] = useState(Boolean(initialSavedRoute))
-  const [completed, setCompleted] = useState(false)
+  const [showOptions, setShowOptions] = useState(false)
+  const [maxBudget, setMaxBudget] = useState('')
+  const [startPoint, setStartPoint] = useState(null) // { lat, lng, label }
+  const [locating, setLocating] = useState(false)
+
+  const [savedRouteId, setSavedRouteId] = useState(initialSavedRoute?.id || null)
   const [toastMsg, setToastMsg] = useState('')
   const [tileType, setTileType] = useState('streets')
-  const [retryCount, setRetryCount] = useState(0)
-  const [startLocation, setStartLocation] = useState(initialSavedRoute?.startLocation || null)
-  const [locLoading, setLocLoading] = useState(false)
-  const [maxBudgetInput, setMaxBudgetInput] = useState('')
-  const [favVersion, setFavVersion] = useState(0)
+  const [savedPlaceIds, setSavedPlaceIds] = useState(() => new Set(getSavedPlaces().map(p => String(p.id))))
 
-  const showToast = (msg) => {
+  const showToast = useCallback((msg) => {
     setToastMsg(msg)
     setTimeout(() => setToastMsg(''), 2200)
-  }
+  }, [])
 
-  const handleUseMyLocation = () => {
-    if (!navigator.geolocation) {
-      showToast('Tarayıcı konum erişimini desteklemiyor')
-      return
-    }
-    setLocLoading(true)
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setStartLocation({
-          lat: Number(pos.coords.latitude.toFixed(5)),
-          lng: Number(pos.coords.longitude.toFixed(5)),
-          name: 'Mevcut Konumum',
-        })
-        setLocLoading(false)
-        showToast('Başlangıç noktası: Mevcut konumun 📍')
-      },
-      () => {
-        setLocLoading(false)
-        showToast('Konum izni alınamadı')
-      },
-      { timeout: 8000 }
-    )
-  }
-
+  // Persist liked places into personal pool automatically
   useEffect(() => {
-    if (initialSavedRoute?.routeData && retryCount === 0 && !startLocation && !maxBudgetInput) {
+    if (likedPlaces.length > 0) {
+      addPlacesToPool(likedPlaces)
+      setSavedPlaceIds(new Set(getSavedPlaces().map(p => String(p.id))))
+    }
+  }, [likedPlaces])
+
+  // Generate route via backend smart optimizer (OSRM + 2-opt + multi-day + Google Maps URLs)
+  useEffect(() => {
+    if (initialSavedRoute?.routeData && retryKey === 0 && !startPoint && !maxBudget && mode === (initialSavedRoute.mode || 'walking')) {
       setRoute(initialSavedRoute.routeData)
       setLoading(false)
       return
     }
-    if (!likedPlaces || likedPlaces.length === 0) {
-      if (initialSavedRoute?.routeData) {
-        setRoute(initialSavedRoute.routeData)
-      }
+
+    const placeIds = likedPlaces.filter(i => !i.startsAt && i.type !== 'event').map(p => p.id)
+    const eventIds = likedPlaces.filter(i => i.startsAt || i.type === 'event').map(e => e.id)
+
+    if (placeIds.length === 0 && eventIds.length === 0) {
+      setRoute({ route: [], days: [], totalDays: 0, totalPlaces: 0, totalDuration: 0, totalTravelTime: 0, totalDistance: 0, totalBudget: { adult: 0, student: 0, tourist: 0 } })
       setLoading(false)
       return
     }
+
+    const ctrl = new AbortController()
     setLoading(true)
     setError(null)
 
-    // Bugün modu — yer + etkinlik karışık client-side rota (sabit başlangıç saatli)
-    if (appMode === 'today') {
-      try {
-        const built = buildMixedRoute(likedPlaces, filters.startTime || '09:00', mode)
-        if (!built || built.route.length === 0) {
-          setRoute({ route: [], days: [], totalDays: 0, totalPlaces: 0, totalDuration: 0, totalTravelTime: 0, totalDistance: 0, totalBudget: { adult: 0, student: 0, tourist: 0 }, geometry: null, mode, osrmUsed: false, droppedCount: 0, isEventsRoute: true })
-        } else {
-          setRoute(built)
-        }
-        setActiveDayIdx(0)
-        setLoading(false)
-      } catch (e) {
-        setError('Karışık rota oluşturulamadı.')
-        setLoading(false)
-      }
-      return
-    }
-
-    // Tarih aralığı seçildiyse ve etkinlik + yer karışık çok günlük plan varsa
-    const hasEvents = likedPlaces.some((p) => p.type === 'event' || !!p.startsAt)
-    if (tripDates && tripDates.days > 0 && hasEvents && !startLocation && !maxBudgetInput) {
-      try {
-        const built = buildMultiDayRoute(likedPlaces, tripDates, filters.startTime || '09:00', mode)
-        if (!built || built.route.length === 0) {
-          setRoute({
-            route: [], days: built?.days || [], totalDays: tripDates.days, totalPlaces: 0,
-            totalDuration: 0, totalTravelTime: 0, totalDistance: 0,
-            totalBudget: { adult: 0, student: 0, tourist: 0 }, geometry: null,
-            mode, osrmUsed: false, droppedCount: 0, isMultiDayRoute: true,
-          })
-        } else {
-          setRoute(built)
-        }
-        setActiveDayIdx(0)
-        setLoading(false)
-      } catch (e) {
-        setError('Rota oluşturulamadı.')
-        setLoading(false)
-      }
-      return
-    }
-
-    // Klasik gezi modu — sunucu optimizasyonu (OSRM + 2-opt + başlangıç noktası + bütçe + seçilen gün sayısı)
-    const desiredDays = tripDates?.days ? Math.min(Math.max(tripDates.days, 1), 14) : 3
     fetch('/api/route/generate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: ctrl.signal,
       body: JSON.stringify({
-        likedPlaceIds: likedPlaces.map(p => p.id),
-        startTime: filters.startTime || '09:00',
-        maxHours: filters.maxHours || 8,
+        likedPlaceIds: placeIds,
+        likedEventIds: eventIds,
+        startTime: filters?.startTime || '09:00',
+        maxHours: filters?.maxHours || 8,
         mode,
-        maxDays: desiredDays,
-        startLocation,
-        maxBudget: maxBudgetInput !== '' ? Number(maxBudgetInput) : null,
+        maxDays: tripDates?.days ? Math.min(7, Math.max(1, tripDates.days)) : 3,
+        tripStart: tripDates?.start || null,
+        maxBudget: maxBudget ? Number(maxBudget) : null,
+        startPoint,
       }),
     })
-      .then(res => {
-        if (!res.ok) throw new Error('API hatası')
-        return res.json()
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) throw new Error(data.error || 'Rota oluşturulamadı')
+        return data
       })
-      .then(data => { setRoute(data); setActiveDayIdx(0); setLoading(false) })
-      .catch(() => { setError('Rota oluşturulurken bir hata oluştu.'); setLoading(false) })
-  }, [likedPlaces, filters, mode, appMode, tripDates, retryCount, startLocation, maxBudgetInput, initialSavedRoute])
+      .then((data) => {
+        setRoute(data)
+        setActiveDayIdx(0)
+        setLoading(false)
+      })
+      .catch((err) => {
+        if (err.name === 'AbortError') return
+        setError(err.message || 'Rota oluşturulurken bir hata oluştu.')
+        setLoading(false)
+      })
+
+    return () => ctrl.abort()
+  }, [likedPlaces, filters?.startTime, filters?.maxHours, mode, tripDates?.start, tripDates?.days, startPoint, maxBudget, retryKey, initialSavedRoute])
 
   const activeDay = useMemo(() => {
     if (!route?.days || route.days.length === 0) return null
@@ -820,95 +364,124 @@ export default function RouteView({
   }, [route, activeDayIdx])
 
   const stops = activeDay?.stops || route?.route || []
-  const heroImage = stops[0]?.image || city?.image
   const totalStops = activeDay ? activeDay.stops.length : route?.totalPlaces || 0
   const totalTimeMin = activeDay
-    ? activeDay.totalDuration + (activeDay.totalTravelTime || 0)
+    ? (activeDay.totalDuration || 0) + (activeDay.totalTravelTime || 0)
     : (route?.totalDuration || 0) + (route?.totalTravelTime || 0)
   const totalDistance = activeDay ? activeDay.totalDistance : route?.totalDistance || 0
 
+  const dayGoogleMapsUrl = useMemo(() => {
+    return activeDay?.googleMapsUrl || buildMultiStopRouteUrl(stops, mode, startPoint)
+  }, [activeDay, stops, mode, startPoint])
+
   const timeWarning = useMemo(() => {
     if (!route || !activeDay) return null
-    const dayMin = activeDay.totalDuration + (activeDay.totalTravelTime || 0)
-    if (dayMin > 660) return { level: 'danger', text: `Bu gün yaklaşık ${Math.round(dayMin / 60)} saat sürüyor — çok yoğun.` }
-    if (dayMin > 480) return { level: 'warn', text: `Dikkat: Bu gün yoğun (${Math.round(dayMin / 60)} saat). Dinlenmeyi unutma!` }
+    const dayMin = (activeDay.totalDuration || 0) + (activeDay.totalTravelTime || 0)
+    if (dayMin > 660) return { level: 'danger', text: `Bu gün yaklaşık ${Math.round(dayMin / 60)} saat sürüyor — oldukça yoğun.` }
+    if (dayMin > 480) return { level: 'warn', text: `Dikkat: Bu gün yoğun (${Math.round(dayMin / 60)} saat). Mola vermeyi unutma!` }
     return null
   }, [route, activeDay])
 
   const modeWarning = useMemo(() => {
     if (!route || !activeDay || mode !== 'walking') return null
-    if (activeDay.totalDistance > 12) {
-      return `Bu günde toplam ${activeDay.totalDistance} km mesafe var. Araba modu daha mantıklı olabilir.`
+    if (activeDay.totalDistance > 10) {
+      return `Bu günde toplam ${activeDay.totalDistance} km mesafe var. Araba veya toplu taşıma daha konforlu olabilir.`
     }
     return null
   }, [route, activeDay, mode])
 
-  const handleShare = async () => {
-    const mapsUrl = activeDay?.googleMapsUrl || buildGoogleMapsDirectionsUrl(stops, mode, startLocation) || window.location.href
-    const text = `${city?.name || 'Rota'} — ${totalStops} durak, ${fmtShort(totalTimeMin)}`
-    if (navigator.share) {
-      try { await navigator.share({ title: text, url: mapsUrl }) } catch {}
-    } else {
-      try { await navigator.clipboard.writeText(`${text} ${mapsUrl}`); showToast('Google Maps rota bağlantısı kopyalandı ✓') } catch {}
+  const handleUseMyLocation = () => {
+    if (startPoint) {
+      setStartPoint(null)
+      showToast('Başlangıç noktası kaldırıldı')
+      return
     }
+    if (!navigator.geolocation) {
+      showToast('Tarayıcı konum özelliğini desteklemiyor')
+      return
+    }
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setStartPoint({
+          lat: Number(pos.coords.latitude.toFixed(5)),
+          lng: Number(pos.coords.longitude.toFixed(5)),
+          label: 'Mevcut Konumum',
+        })
+        setLocating(false)
+        showToast('Konumun başlangıç noktası olarak ayarlandı ✓')
+      },
+      () => {
+        setLocating(false)
+        showToast('Konum izni alınamadı')
+      },
+      { timeout: 8000 }
+    )
   }
 
   const handleSaveRoute = () => {
-    if (!route) return
-    saveRouteRecord({
-      id: initialSavedRoute?.id || `route-${city?.id || 'tr'}-${Date.now()}`,
+    if (!route || stops.length === 0) return
+    const saved = saveRouteItem({
+      id: savedRouteId || undefined,
       title: `${city?.name || 'Türkiye'} ${route.totalDays > 1 ? `${route.totalDays} Günlük` : 'Günlük'} Rota`,
-      cityId: city?.id || '',
-      cityName: city?.name || '',
+      cityId: city?.id || null,
+      cityName: city?.name || 'Şehir',
       cityImage: city?.image || stops[0]?.image || '',
       mode,
       tripDates,
-      startLocation,
-      totalDays: route.totalDays || 1,
-      totalPlaces: route.totalPlaces || stops.length,
-      totalDistance: route.totalDistance || totalDistance,
-      totalDuration: route.totalDuration || totalTimeMin,
-      googleMapsUrl: activeDay?.googleMapsUrl || buildGoogleMapsDirectionsUrl(stops, mode, startLocation),
       likedPlaces,
+      totalDays: route.totalDays,
+      totalPlaces: route.totalPlaces,
+      totalDistance: route.totalDistance,
+      totalDuration: route.totalDuration,
+      googleMapsUrl: dayGoogleMapsUrl,
       routeData: route,
     })
-    setSaved(true)
+    setSavedRouteId(saved.id)
     showToast('Rota "Rotalarım" listesine kaydedildi ✓')
   }
 
-  const handleCompleteTrip = () => {
-    if (!route) return
-    markTripCompleted({
-      id: initialSavedRoute?.id || `trip-${city?.id || 'tr'}-${Date.now()}`,
-      title: `${city?.name || 'Türkiye'} Gezisi`,
-      cityId: city?.id || '',
-      cityName: city?.name || '',
-      totalPlaces: route.totalPlaces || stops.length,
-      totalDistance: route.totalDistance || totalDistance,
-      totalDays: route.totalDays || 1,
-    })
-    setCompleted(true)
-    showToast('Tebrikler! Gezi profiline tamamlandı olarak eklendi 🎉')
+  const handleShare = async () => {
+    const shareUrl = dayGoogleMapsUrl || window.location.href
+    const text = `${city?.name || 'TravelSwipe'} Rotam — ${totalStops} durak, ${fmtShort(totalTimeMin)}`
+    if (navigator.share) {
+      try { await navigator.share({ title: text, text, url: shareUrl }) } catch {}
+    } else {
+      try {
+        await navigator.clipboard.writeText(`${text}\n${shareUrl}`)
+        showToast('Google Maps rota bağlantısı kopyalandı ✓')
+      } catch {}
+    }
+  }
+
+  const handleTogglePlaceFav = (place) => {
+    const next = toggleSavedPlace(place)
+    setSavedPlaceIds(new Set(next.map(p => String(p.id))))
   }
 
   if (loading) {
     return (
-      <div className="h-full flex flex-col items-center justify-center gap-4 bg-luxury">
+      <div className="h-full flex flex-col items-center justify-center gap-4 bg-[#0b1020]">
         <div className="w-10 h-10 border-2 border-purple-400 border-t-transparent rounded-full animate-spin" />
-        <p className="text-white/60 text-sm">Rotanız hazırlanıyor...</p>
+        <p className="text-white/70 text-sm font-medium">Akıllı rotan optimize ediliyor...</p>
+        <p className="text-white/40 text-xs">Mesafeler, kapanış saatleri ve harita hesaplanıyor</p>
       </div>
     )
   }
 
   if (error) {
     return (
-      <div className="h-full flex flex-col items-center justify-center px-6 text-center bg-luxury">
+      <div className="h-full flex flex-col items-center justify-center px-6 text-center bg-[#0b1020]">
         <div className="text-5xl mb-4">⚠️</div>
-        <h3 className="text-lg font-bold text-white mb-2">Bir hata oluştu</h3>
-        <p className="text-white/60 text-sm mb-6">{error}</p>
+        <h3 className="text-lg font-bold text-white mb-2">Rota oluşturulamadı</h3>
+        <p className="text-white/60 text-sm mb-6 max-w-xs">{error}</p>
         <div className="flex gap-3">
-          <button onClick={onBack} className="bg-white/[0.06] border border-white/10 text-white font-medium px-6 py-2.5 rounded-2xl">Geri Dön</button>
-          <button onClick={() => setRetryCount(c => c + 1)} className="bg-purple-500 text-white font-medium px-6 py-2.5 rounded-2xl">Tekrar Dene</button>
+          <button onClick={onBack} className="bg-white/[0.06] border border-white/10 text-white font-medium px-6 py-2.5 rounded-2xl">
+            Geri Dön
+          </button>
+          <button onClick={() => setRetryKey(k => k + 1)} className="bg-purple-500 text-white font-semibold px-6 py-2.5 rounded-2xl">
+            Tekrar Dene
+          </button>
         </div>
       </div>
     )
@@ -916,31 +489,31 @@ export default function RouteView({
 
   if (!route || route.route.length === 0) {
     return (
-      <div className="h-full flex flex-col items-center justify-center px-6 text-center bg-luxury">
-        <div className="text-5xl mb-4">😕</div>
-        <h3 className="text-lg font-bold text-white mb-2">Rota oluşturulamadı</h3>
-        <p className="text-white/60 text-sm mb-6">Daha fazla yer beğenmeyi veya gezi süresini artırmayı dene.</p>
-        <button onClick={onBack} className="bg-purple-500 text-white font-medium px-6 py-2.5 rounded-2xl">Geri Dön</button>
+      <div className="h-full flex flex-col items-center justify-center px-6 text-center bg-[#0b1020]">
+        <div className="text-5xl mb-4">🧭</div>
+        <h3 className="text-lg font-bold text-white mb-2">Uygun durak bulunamadı</h3>
+        <p className="text-white/60 text-sm mb-6 max-w-xs">
+          Daha fazla yer beğenebilir, bütçe limitini artırabilir veya günlük süreyi genişletebilirsin.
+        </p>
+        <div className="flex gap-3">
+          <button onClick={onBack} className="bg-purple-500 text-white font-semibold px-6 py-2.5 rounded-2xl">
+            Kartlara Dön
+          </button>
+          {maxBudget && (
+            <button onClick={() => setMaxBudget('')} className="bg-white/[0.08] text-white font-medium px-5 py-2.5 rounded-2xl">
+              Bütçe Limitini Kaldır
+            </button>
+          )}
+        </div>
       </div>
     )
   }
 
   const fmt = (min) => {
-    const h = Math.floor(min / 60)
-    const m = min % 60
+    const mTotal = Math.round(min || 0)
+    const h = Math.floor(mTotal / 60)
+    const m = mTotal % 60
     return h > 0 ? `${h}sa ${m}dk` : `${m}dk`
-  }
-
-  const getPrice = (p) => {
-    if (!p.price) return 'Ücretsiz'
-    if (typeof p.price === 'object') {
-      // Etkinlik fiyatı: { from, isFree, currency }
-      if (p.price.isFree) return 'Ücretsiz'
-      if (p.price.from != null) return `${p.price.from} ${p.price.currency === 'TRY' ? 'TL' : (p.price.currency || 'TL')}`
-      // Yer fiyatı: { adult, student, tourist }
-      if (p.price.adult != null) return p.price.adult
-    }
-    return p.price
   }
 
   const mapPanel = (
@@ -949,11 +522,11 @@ export default function RouteView({
         stops={stops}
         geometry={activeDay?.geometry || route.geometry}
         mode={mode}
+        startPoint={startPoint}
         tileType={tileType}
       />
 
-      {/* Harita / Uydu toggle */}
-      <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[1000] bg-black/55 backdrop-blur-md border border-white/15 rounded-full p-1 flex shadow-xl">
+      <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[1000] bg-black/60 backdrop-blur-md border border-white/15 rounded-full p-1 flex shadow-xl">
         <button
           onClick={() => setTileType('streets')}
           className={`px-4 py-1.5 rounded-full text-[11px] font-semibold transition ${
@@ -972,34 +545,33 @@ export default function RouteView({
         </button>
       </div>
 
-      {/* Tam ekran */}
       <button
         onClick={() => setFullscreenMap(true)}
-        className="absolute top-3 right-3 bg-black/55 backdrop-blur-md text-white/90 w-9 h-9 rounded-full flex items-center justify-center z-[1000] border border-white/15"
+        className="absolute top-3 right-3 bg-black/60 backdrop-blur-md text-white/90 w-9 h-9 rounded-full flex items-center justify-center z-[1000] border border-white/15"
         title="Tam ekran"
       >
         <IconExpand className="w-4 h-4" />
       </button>
 
-      {/* Google Maps */}
       <button
-        onClick={() => openFullRoute(stops, mode, activeDayIdx === 0 ? startLocation : null)}
-        className="absolute bottom-3 right-3 bg-purple-500 text-white text-[11px] font-semibold px-3 py-2 rounded-xl shadow-xl z-[1000] flex items-center gap-1.5"
+        onClick={() => openInGoogleMaps(dayGoogleMapsUrl)}
+        className="absolute bottom-3 right-3 bg-purple-500 hover:bg-purple-600 text-white text-[11px] font-semibold px-3.5 py-2 rounded-xl shadow-xl z-[1000] flex items-center gap-1.5 transition"
       >
         <IconPin className="w-3.5 h-3.5" />
         Google Maps
       </button>
 
-      {/* Tebrik kartı */}
       <div className="absolute bottom-3 left-3 right-32 z-[1000]">
-        <div className="bg-black/65 backdrop-blur-lg border border-emerald-400/30 rounded-xl p-2.5 flex items-start gap-2 shadow-xl">
+        <div className="bg-black/70 backdrop-blur-lg border border-emerald-400/30 rounded-xl p-2.5 flex items-start gap-2 shadow-xl">
           <div className="w-6 h-6 rounded-full bg-emerald-500/30 border border-emerald-400/50 flex items-center justify-center flex-shrink-0">
             <span className="text-emerald-300 text-[11px]">✓</span>
           </div>
           <div>
-            <p className="text-emerald-300 font-semibold text-[11px]">Harika seçim!</p>
-            <p className="text-white/70 text-[10px] mt-0.5 leading-snug">
-              {totalStops} durakla {fmtShort(totalTimeMin)} keyifli bir gün seni bekliyor 🎉
+            <p className="text-emerald-300 font-semibold text-[11px]">
+              {route.osrmUsed ? 'Gerçek Yol Rotası (OSRM)' : 'Akıllı Sıralama Hazır'}
+            </p>
+            <p className="text-white/75 text-[10px] mt-0.5 leading-snug">
+              {totalStops} durak · {fmtShort(totalTimeMin)} · {totalDistance} km
             </p>
           </div>
         </div>
@@ -1009,9 +581,8 @@ export default function RouteView({
 
   return (
     <div className="h-full flex flex-col bg-[#0b1020] text-white overflow-hidden">
-
-      {/* ═══ ÜST BAR (kompakt) ═══ */}
-      <div className="flex-shrink-0 px-4 pt-4 pb-3 flex items-start gap-3">
+      {/* ÜST BAR */}
+      <div className="flex-shrink-0 px-4 pt-4 pb-2 flex items-start gap-3">
         <button
           onClick={onBack}
           className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 text-white flex items-center justify-center hover:bg-white/10 active:scale-95 transition flex-shrink-0"
@@ -1020,27 +591,28 @@ export default function RouteView({
           <IconBack className="w-5 h-5" />
         </button>
         <div className="flex-1 min-w-0">
-          <p className="text-[11px] text-white/60 font-medium">
-            {city?.name || 'Şehir'} · {route.isMultiDayRoute ? `${route.totalDays} Günlük Tatil` : (appMode === 'today' ? (route.isMixedRoute ? 'Etkinlik + Rota' : 'Etkinlik Planı') : `${route.totalDays} Günlük Keşif`)}
+          <p className="text-[11px] text-purple-300 font-semibold">
+            {city?.name || 'Türkiye'} · {route.totalDays > 1 ? `${route.totalDays} Günlük Plan` : 'Günlük Akıllı Rota'}
+            {tripDates ? ` · ${formatTripRangeShort(tripDates)}` : ''}
           </p>
-          <h1 className="text-[22px] font-bold leading-tight">
-            {route.isMultiDayRoute
-              ? `Tatil Planın`
-              : (appMode === 'today'
-                  ? (route.isMixedRoute ? 'Bugünkü Planın' : 'Bu Akşam Rotam')
-                  : 'Bugünün Rotası')}
+          <h1 className="text-[20px] font-bold leading-tight truncate">
+            {appMode === 'today' ? 'Bugünkü Planın' : 'Gezi Rotan Hazır'}
           </h1>
           <p className="text-[11px] text-white/50 mt-0.5">
-            {route.isMultiDayRoute
-              ? (tripDates ? `${formatTripRangeShort(tripDates)} · ${route.totalPlaces} durak ✨` : `${route.totalPlaces} durak ${route.totalDays} güne yayıldı ✨`)
-              : (appMode === 'today'
-                  ? (route.isMixedRoute
-                      ? `${totalStops} durak · etkinlikler saatlerine sabitlendi 🎟️`
-                      : `${totalStops} etkinlik saatlerine göre dizildi 🎟️`)
-                  : 'Senin için en mantıklı sırayla hazırlandı ✨')}
+            Sabah, öğle ve akşam saatlerine göre coğrafi optimize edildi
           </p>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
+          <button
+            onClick={() => setShowOptions(v => !v)}
+            className={`px-3 h-9 rounded-xl border text-[11px] font-semibold transition ${
+              showOptions || startPoint || maxBudget
+                ? 'bg-purple-500/20 border-purple-400/50 text-purple-200'
+                : 'bg-white/5 border-white/10 text-white/80 hover:bg-white/10'
+            }`}
+          >
+            ⚙️ Ayarlar
+          </button>
           <button
             onClick={handleShare}
             className="px-3 h-9 rounded-xl bg-white/5 border border-white/10 text-white flex items-center gap-1.5 hover:bg-white/10 active:scale-95 transition text-[12px] font-medium"
@@ -1048,124 +620,99 @@ export default function RouteView({
             <IconShare className="w-4 h-4" />
             <span className="hidden sm:inline">Paylaş</span>
           </button>
+        </div>
+      </div>
+
+      {/* GELİŞMİŞ ROTA AYARLARI (Başlangıç noktası + Bütçe limiti) */}
+      {showOptions && (
+        <div className="flex-shrink-0 mx-4 mb-2 p-3 rounded-2xl bg-white/[0.04] border border-white/10 flex flex-wrap items-center gap-3">
           <button
-            onClick={handleSaveRoute}
-            className={`w-9 h-9 rounded-xl border flex items-center justify-center active:scale-95 transition ${
-              saved ? 'bg-amber-500/20 border-amber-400/50 text-amber-300' : 'bg-white/5 border-white/10 text-white hover:bg-white/10'
+            onClick={handleUseMyLocation}
+            disabled={locating}
+            className={`px-3 py-2 rounded-xl text-[11px] font-semibold border transition flex items-center gap-1.5 ${
+              startPoint
+                ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
+                : 'bg-white/[0.06] border-white/10 text-white/80 hover:bg-white/10'
             }`}
-            aria-label="Rotayı Kaydet"
-            title="Rotayı Kaydet"
           >
-            <IconBookmark className="w-4 h-4" style={saved ? { fill: 'currentColor' } : undefined} />
+            <span>📍</span>
+            {locating ? 'Konum alınıyor...' : startPoint ? 'Başlangıç: Konumum (Kaldır)' : 'Başlangıç: Konumumu Kullan'}
+          </button>
+
+          <div className="flex items-center gap-2 ml-auto">
+            <label className="text-[11px] text-white/60">Max Bütçe (TL):</label>
+            <input
+              type="number"
+              min="0"
+              step="50"
+              value={maxBudget}
+              onChange={(e) => setMaxBudget(e.target.value)}
+              placeholder="Sınırsız"
+              className="w-24 bg-white/[0.06] border border-white/10 rounded-xl px-2.5 py-1.5 text-[12px] text-white placeholder-white/35 outline-none focus:border-purple-400"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* STAT KARTLARI */}
+      <div className="flex-shrink-0 px-4 pb-2 grid grid-cols-3 gap-2">
+        <StatCard icon={<IconPin className="w-4 h-4" />} accent="purple" label="Durak" value={totalStops} sub={route.droppedCount > 0 ? `+${route.droppedCount} sığmadı` : 'Optimize'} />
+        <StatCard icon={<IconClock className="w-4 h-4" />} accent="emerald" label="Toplam Süre" value={fmtShort(totalTimeMin)} sub={mode === 'driving' ? 'Arabayla' : 'Yürüyerek'} />
+        <StatCard icon={<IconWalk className="w-4 h-4" />} accent="amber" label="Mesafe" value={`${totalDistance} km`} sub={route.osrmUsed ? 'Gerçek yol' : 'Tahmini'} />
+      </div>
+
+      {/* GÜN SEKMELERİ + ULAŞIM MODU */}
+      <div className="flex-shrink-0 px-4 py-1.5 flex items-center gap-2 flex-wrap">
+        {route.totalDays > 1 && (
+          <div className="flex gap-1.5 overflow-x-auto scrollbar-none">
+            {route.days.map((d, idx) => {
+              const dateLabel = d.dayDate
+                ? new Date(d.dayDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })
+                : null
+              return (
+                <button
+                  key={d.dayNumber}
+                  onClick={() => setActiveDayIdx(idx)}
+                  className={`flex-shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition border flex items-center gap-1.5 ${
+                    activeDayIdx === idx
+                      ? 'bg-purple-500 text-white border-purple-400 shadow-md shadow-purple-500/30'
+                      : 'bg-white/5 text-white/60 border-white/10'
+                  }`}
+                >
+                  <span>Gün {d.dayNumber}</span>
+                  {dateLabel && <span className="opacity-75">· {dateLabel}</span>}
+                  <span className={`text-[9px] px-1.5 rounded-full ${activeDayIdx === idx ? 'bg-white/25' : 'bg-white/10'}`}>
+                    {d.stops?.length || 0}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+        <div className="flex bg-white/5 rounded-lg p-0.5 border border-white/10 ml-auto">
+          <button
+            onClick={() => setMode('walking')}
+            className={`px-3 py-1 rounded-md text-[11px] font-semibold transition ${
+              mode === 'walking' ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white' : 'opacity-60'
+            }`}
+          >
+            🚶 Yürüyerek
+          </button>
+          <button
+            onClick={() => setMode('driving')}
+            className={`px-3 py-1 rounded-md text-[11px] font-semibold transition ${
+              mode === 'driving' ? 'bg-gradient-to-r from-blue-500 to-cyan-500 text-white' : 'opacity-60'
+            }`}
+          >
+            🚗 Arabayla
           </button>
         </div>
       </div>
 
-      {/* ═══ STAT KARTLARI (3 yatay) ═══ */}
-      <div className="flex-shrink-0 px-4 pb-2 grid grid-cols-3 gap-2">
-        <StatCard icon={<IconPin className="w-4 h-4" />} accent="purple" label="Durak" value={totalStops} sub="Mekan" />
-        <StatCard icon={<IconClock className="w-4 h-4" />} accent="emerald" label="Toplam Süre" value={fmtShort(totalTimeMin)} sub={mode === 'driving' ? 'Arabayla' : 'Yürüyerek'} />
-        <StatCard icon={<IconWalk className="w-4 h-4" />} accent="amber" label="Toplam Mesafe" value={`${totalDistance} km`} sub="Ortalama" />
-      </div>
-
-      {/* ═══ GÜN SEKMELERİ + MOD ═══ */}
-      <div className="flex-shrink-0 px-4 py-2 flex items-center gap-2 flex-wrap">
-          {route.totalDays > 1 && (
-            <div className="flex gap-1.5 overflow-x-auto scrollbar-none">
-              {route.days.map((d, idx) => {
-                const dateLabel = d.dayDate
-                  ? new Date(d.dayDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })
-                  : null
-                const stopCount = d.stops?.length || 0
-                return (
-                  <button
-                    key={d.dayNumber}
-                    onClick={() => setActiveDayIdx(idx)}
-                    className={`flex-shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition border flex items-center gap-1.5 ${
-                      activeDayIdx === idx
-                        ? 'bg-purple-500 text-white border-purple-400 shadow-md shadow-purple-500/30'
-                        : 'bg-white/5 text-white/60 border-white/10'
-                    }`}
-                  >
-                    <span>Gün {d.dayNumber}</span>
-                    {dateLabel && <span className="opacity-70">· {dateLabel}</span>}
-                    {stopCount > 0 && (
-                      <span className={`text-[9px] px-1.5 rounded-full ${
-                        activeDayIdx === idx ? 'bg-white/25' : 'bg-white/10'
-                      }`}>{stopCount}</span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-          <div className="flex bg-white/5 rounded-lg p-0.5 border border-white/10 ml-auto">
-            <button
-              onClick={() => setMode('walking')}
-              className={`px-3 py-1 rounded-md text-[11px] font-semibold transition ${
-                mode === 'walking' ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md shadow-purple-500/30' : 'opacity-60'
-              }`}
-            >
-              🚶 Yürüyerek
-            </button>
-            <button
-              onClick={() => setMode('driving')}
-              className={`px-3 py-1 rounded-md text-[11px] font-semibold transition ${
-                mode === 'driving' ? 'bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-md shadow-blue-500/30' : 'opacity-60'
-              }`}
-            >
-              🚗 Arabayla
-            </button>
-          </div>
-      </div>
-
-      {/* ═══ AKILLI PLAN KONTROLLERİ (Başlangıç noktası + Bütçe limiti) ═══ */}
-      <div className="flex-shrink-0 px-4 pb-2 flex items-center gap-2 flex-wrap">
-        <button
-          onClick={startLocation ? () => setStartLocation(null) : handleUseMyLocation}
-          disabled={locLoading}
-          className={`px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition flex items-center gap-1.5 ${
-            startLocation
-              ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
-              : 'bg-white/[0.04] border-white/10 text-white/75 hover:bg-white/[0.08]'
-          }`}
-        >
-          <span>📍</span>
-          {locLoading
-            ? 'Konum alınıyor...'
-            : startLocation
-            ? `${startLocation.name} (Sıfırla)`
-            : 'Başlangıç: Konumum'}
-        </button>
-
-        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/[0.04] border border-white/10">
-          <span className="text-[11px] text-white/55">💰 Bütçe:</span>
-          <input
-            type="number"
-            min="0"
-            step="50"
-            value={maxBudgetInput}
-            onChange={(e) => setMaxBudgetInput(e.target.value)}
-            placeholder="Limitsiz"
-            className="w-20 bg-transparent text-[11px] text-white placeholder-white/35 outline-none"
-          />
-          <span className="text-[10px] text-white/45">TL</span>
-        </div>
-
-        {route?.budgetFilteredOut > 0 && (
-          <span className="text-[10px] text-amber-300 bg-amber-500/10 border border-amber-400/25 px-2 py-1 rounded-lg">
-            Bütçe nedeniyle {route.budgetFilteredOut} durak filtrelendi
-          </span>
-        )}
-      </div>
-
-      {/* ═══ İKİ-SÜTUN ANA İÇERİK ═══ */}
+      {/* İKİ SÜTUN ANA İÇERİK */}
       <div className="flex-1 min-h-0 flex gap-3 px-4 pb-2 overflow-hidden">
-
-        {/* SOL: Timeline (kaydırılabilir) */}
-        <div className="flex-1 min-w-0 overflow-y-auto overscroll-contain pr-1" style={{ WebkitOverflowScrolling: 'touch' }}>
-
-          {/* Mobilde harita aç/kapa butonu */}
+        {/* SOL: Sabah / Öğle / Akşam Timeline */}
+        <div className="flex-1 min-w-0 overflow-y-auto overscroll-contain pr-1">
           <div className="lg:hidden mb-3">
             <button
               onClick={() => setShowMobileMap(v => !v)}
@@ -1174,44 +721,36 @@ export default function RouteView({
               🗺️ {showMobileMap ? 'Haritayı Gizle' : 'Haritayı Göster'}
             </button>
             {showMobileMap && (
-              <div className="mt-2 rounded-2xl overflow-hidden" style={{ height: 220 }}>
+              <div className="mt-2 rounded-2xl overflow-hidden" style={{ height: 240 }}>
                 {mapPanel}
               </div>
             )}
           </div>
 
-          {/* Uyarılar */}
           {modeWarning && (
-            <div className="mb-3 p-3 rounded-2xl border bg-amber-500/10 border-amber-400/20">
-              <div className="flex gap-2.5 items-start">
-                <span className="text-base flex-shrink-0">🚗</span>
-                <div className="flex-1">
-                  <p className="text-[11px] leading-relaxed font-medium text-amber-200">{modeWarning}</p>
-                  <button
-                    onClick={() => setMode('driving')}
-                    className="mt-1.5 text-[10px] font-semibold text-amber-300 underline"
-                  >
-                    Araba moduna geç
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-          {timeWarning && (
-            <div className={`mb-3 p-3 rounded-2xl border ${
-              timeWarning.level === 'danger' ? 'bg-red-500/10 border-red-400/20' : 'bg-amber-500/10 border-amber-400/20'
-            }`}>
-              <div className="flex gap-2.5 items-start">
-                <span className="text-base flex-shrink-0">{timeWarning.level === 'danger' ? '⏰' : '⚡'}</span>
-                <p className={`text-[11px] leading-relaxed font-medium ${
-                  timeWarning.level === 'danger' ? 'text-red-200' : 'text-amber-200'
-                }`}>{timeWarning.text}</p>
+            <div className="mb-3 p-3 rounded-2xl border bg-amber-500/10 border-amber-400/20 flex gap-2.5 items-start">
+              <span className="text-base">🚗</span>
+              <div className="flex-1">
+                <p className="text-[11px] text-amber-200 font-medium">{modeWarning}</p>
+                <button onClick={() => setMode('driving')} className="mt-1 text-[10px] font-semibold text-amber-300 underline">
+                  Araba moduna geç
+                </button>
               </div>
             </div>
           )}
 
-          {/* Bütçe kartı */}
-          {activeDay && (activeDay.budget.adult > 0 || activeDay.budget.student > 0) && (
+          {timeWarning && (
+            <div className={`mb-3 p-3 rounded-2xl border flex gap-2.5 items-start ${
+              timeWarning.level === 'danger' ? 'bg-red-500/10 border-red-400/20' : 'bg-amber-500/10 border-amber-400/20'
+            }`}>
+              <span>{timeWarning.level === 'danger' ? '⏰' : '⚡'}</span>
+              <p className={`text-[11px] font-medium ${timeWarning.level === 'danger' ? 'text-red-200' : 'text-amber-200'}`}>
+                {timeWarning.text}
+              </p>
+            </div>
+          )}
+
+          {activeDay && (activeDay.budget?.adult > 0 || activeDay.budget?.student > 0 || activeDay.budget?.tourist > 0) && (
             <div className="mb-3">
               <button
                 onClick={() => setShowBudget(!showBudget)}
@@ -1221,7 +760,7 @@ export default function RouteView({
                   <span className="text-base">💰</span>
                   <div className="text-left">
                     <p className="text-[10px] text-white/50">
-                      {route.totalDays > 1 ? `Gün ${activeDay.dayNumber} Bütçesi` : 'Gezi Bütçesi'}
+                      {route.totalDays > 1 ? `Gün ${activeDay.dayNumber} Tahmini Giriş Bütçesi` : 'Tahmini Giriş Bütçesi'}
                     </p>
                     <p className="text-[13px] font-bold text-white">{activeDay.budget.adult} TL</p>
                   </div>
@@ -1229,127 +768,109 @@ export default function RouteView({
                 <IconChevronDown className={`w-4 h-4 text-white/40 transition-transform ${showBudget ? 'rotate-180' : ''}`} />
               </button>
               {showBudget && (
-                <div className="mt-2 bg-white/[0.03] border border-white/10 rounded-2xl p-3 animate-fade-in-up">
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="text-center py-2 bg-white/[0.04] rounded-lg">
-                      <p className="text-[9px] text-white/40 mb-0.5">🎓 Öğrenci</p>
-                      <p className="text-[13px] font-bold text-emerald-300">{activeDay.budget.student} TL</p>
-                    </div>
-                    <div className="text-center py-2 bg-white/[0.04] rounded-lg">
-                      <p className="text-[9px] text-white/40 mb-0.5">🧑 Tam</p>
-                      <p className="text-[13px] font-bold text-purple-300">{activeDay.budget.adult} TL</p>
-                    </div>
-                    <div className="text-center py-2 bg-white/[0.04] rounded-lg">
-                      <p className="text-[9px] text-white/40 mb-0.5">✈️ Turist</p>
-                      <p className="text-[13px] font-bold text-pink-300">{activeDay.budget.tourist} TL</p>
-                    </div>
+                <div className="mt-2 bg-white/[0.03] border border-white/10 rounded-2xl p-3 grid grid-cols-3 gap-2">
+                  <div className="text-center py-2 bg-white/[0.04] rounded-lg">
+                    <p className="text-[9px] text-white/40 mb-0.5">🎓 Öğrenci</p>
+                    <p className="text-[13px] font-bold text-emerald-300">{activeDay.budget.student} TL</p>
+                  </div>
+                  <div className="text-center py-2 bg-white/[0.04] rounded-lg">
+                    <p className="text-[9px] text-white/40 mb-0.5">🧑 Tam</p>
+                    <p className="text-[13px] font-bold text-purple-300">{activeDay.budget.adult} TL</p>
+                  </div>
+                  <div className="text-center py-2 bg-white/[0.04] rounded-lg">
+                    <p className="text-[9px] text-white/40 mb-0.5">✈️ Turist</p>
+                    <p className="text-[13px] font-bold text-pink-300">{activeDay.budget.tourist} TL</p>
                   </div>
                 </div>
               )}
             </div>
           )}
 
-          {/* TIMELINE — kompakt yatay kartlar (referansa uygun) */}
+          {/* TIMELINE (Sabah / Öğle / Akşam başlıklarıyla) */}
           {stops.map((place, i) => {
             const c = colorFor(i)
             const isExpanded = expandedId === place.id
             const isLast = i === stops.length - 1
+            const isPlaceFav = savedPlaceIds.has(String(place.id))
+            const prevPeriod = i > 0 ? stops[i - 1].period : null
+            const showPeriodHeader = place.period && place.period !== prevPeriod && PERIOD_META[place.period]
+            const isEvent = place.type === 'event' || Boolean(place.startsAt)
 
             return (
-              <div key={place.id} className="animate-fade-in-up" style={{ animationDelay: `${i * 0.05}s`, animationFillMode: 'both' }}>
+              <div key={`${place.id}-${i}`}>
+                {showPeriodHeader && (
+                  <div className="flex items-center gap-2 mb-2 mt-2">
+                    <span className="text-sm">{PERIOD_META[place.period].emoji}</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: PERIOD_META[place.period].color }}>
+                      {PERIOD_META[place.period].label}
+                    </span>
+                    <span className="flex-1 h-px bg-white/10" />
+                  </div>
+                )}
+
                 <div className="flex gap-3">
-                  {/* Saat + nokta + çizgi */}
                   <div className="w-[44px] flex-shrink-0 flex flex-col items-center pt-2">
                     <span className="text-[10px] font-bold tabular-nums" style={{ color: c.hex }}>
                       {place.scheduledStart}
                     </span>
                     <div
                       className="w-3 h-3 rounded-full mt-1.5"
-                      style={{
-                        background: c.hex,
-                        boxShadow: `0 0 0 3px rgba(255,255,255,0.05), 0 0 12px ${c.glow}`
-                      }}
+                      style={{ background: c.hex, boxShadow: `0 0 0 3px rgba(255,255,255,0.05), 0 0 12px ${c.glow}` }}
                     />
                     {!isLast && (
                       <div
-                        className="w-[2px] flex-1 mt-1.5 min-h-[60px]"
-                        style={{
-                          background: `repeating-linear-gradient(180deg, ${c.glow} 0 4px, transparent 4px 8px)`
-                        }}
+                        className="w-[2px] flex-1 mt-1.5 min-h-[56px]"
+                        style={{ background: `repeating-linear-gradient(180deg, ${c.glow} 0 4px, transparent 4px 8px)` }}
                       />
                     )}
                   </div>
 
-                  {/* Kart */}
                   <div className="flex-1 min-w-0 mb-3">
                     <div
                       onClick={() => setExpandedId(isExpanded ? null : place.id)}
-                      className="bg-white/5 backdrop-blur-lg border border-white/10 rounded-2xl overflow-hidden hover:bg-white/[0.07] transition cursor-pointer"
+                      className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden hover:bg-white/[0.07] transition cursor-pointer"
                       style={isExpanded ? { boxShadow: `0 12px 32px -12px ${c.glow}`, borderColor: c.soft } : undefined}
                     >
                       <div className="flex gap-3 p-2.5">
-                        {/* Sol fotoğraf */}
-                        <div className="relative w-[88px] h-[88px] rounded-xl overflow-hidden flex-shrink-0">
-                          <img
-                            src={place.image}
-                            alt={place.name}
-                            className="w-full h-full object-cover"
-                            onError={(e) => { e.target.style.display = 'none' }}
-                          />
-                          {/* Sol-üstte numara rozeti (referansa uygun) */}
+                        <div className="relative w-[84px] h-[84px] rounded-xl overflow-hidden flex-shrink-0 bg-white/5">
+                          {place.image && (
+                            <img
+                              src={place.image}
+                              alt={place.name}
+                              loading="lazy"
+                              className="w-full h-full object-cover"
+                              onError={(e) => { e.target.style.display = 'none' }}
+                            />
+                          )}
                           <div
                             className="absolute top-1.5 left-1.5 w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold text-white"
-                            style={{ background: c.hex, boxShadow: `0 2px 8px ${c.glow}` }}
+                            style={{ background: c.hex }}
                           >
                             {i + 1}
                           </div>
                         </div>
 
-                        {/* İçerik */}
                         <div className="flex-1 min-w-0 py-0.5">
                           <div className="flex items-start justify-between gap-2 mb-1">
-                            <div className="min-w-0 flex-1">
-                              {(() => {
-                                const slot = getTimeSlotLabel(place.scheduledStart)
-                                return slot ? (
-                                  <span className={`inline-block text-[9px] font-bold px-1.5 py-0.5 rounded-md border mb-1 ${slot.color}`}>
-                                    {slot.label}
-                                  </span>
-                                ) : null
-                              })()}
-                              <h3 className="text-white font-semibold text-[15px] leading-tight truncate">{place.name}</h3>
-                            </div>
+                            <h3 className="text-white font-semibold text-[14.5px] leading-tight truncate">{place.name}</h3>
                             <button
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                toggleFavoritePlace({ ...place, cityName: city?.name || '' })
-                                setFavVersion((v) => v + 1)
-                                showToast(isPlaceFavorited(place.id) ? 'Favorilere eklendi ♥' : 'Favorilerden çıkarıldı')
-                              }}
-                              className={`flex-shrink-0 transition ${
-                                (favVersion >= 0 && isPlaceFavorited(place.id))
-                                  ? 'text-pink-400'
-                                  : 'text-white/40 hover:text-pink-300'
-                              }`}
-                              aria-label="Favori"
+                              onClick={(e) => { e.stopPropagation(); handleTogglePlaceFav(place) }}
+                              className={`flex-shrink-0 transition ${isPlaceFav ? 'text-pink-400' : 'text-white/40 hover:text-pink-300'}`}
+                              aria-label="Favorilere ekle"
                             >
-                              {isPlaceFavorited(place.id)
-                                ? <IconHeartFilled className="w-4 h-4" />
-                                : <IconHeart className="w-4 h-4" />}
+                              {isPlaceFav ? <IconHeartFilled className="w-4 h-4" /> : <IconHeart className="w-4 h-4" />}
                             </button>
                           </div>
 
-                          <div className="flex items-center gap-2 text-[11px] text-white/60 mb-1">
+                          <div className="flex items-center gap-2 text-[11px] text-white/60 mb-1 flex-wrap">
                             <span className="flex items-center gap-1">
                               <IconClock className="w-3 h-3" />
                               {fmt(place.duration)}
                             </span>
-                            {place.tags?.[0] && (
-                              <span
-                                className="text-[9px] font-semibold px-2 py-0.5 rounded-full capitalize"
-                                style={{ background: c.tint, color: c.hex, border: `1px solid ${c.soft}` }}
-                              >
-                                {place.tags[0]}
+                            <span className="text-[10px] text-emerald-300 font-semibold">{getPriceLabel(place)}</span>
+                            {isEvent && (
+                              <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-200 border border-pink-400/30">
+                                🎟️ Etkinlik
                               </span>
                             )}
                             {place.rating && (
@@ -1360,13 +881,10 @@ export default function RouteView({
                             )}
                           </div>
 
-                          <p className="text-[11px] text-white/65 leading-snug line-clamp-2">
-                            {place.description}
-                          </p>
+                          <p className="text-[11px] text-white/65 leading-snug line-clamp-2">{place.description}</p>
                         </div>
                       </div>
 
-                      {/* Uyarı */}
                       {(place.isClosedOnArrival || place.wouldMissClose) && (
                         <div className="px-3 pb-2.5">
                           <p className="text-[10px] text-red-300 bg-red-500/10 border border-red-400/20 rounded-lg px-2 py-1.5">
@@ -1375,50 +893,56 @@ export default function RouteView({
                         </div>
                       )}
 
-                      {/* Genişletilmiş detay */}
                       {isExpanded && (
-                        <div className="px-3 pb-3 pt-1 space-y-2 animate-fade-in-up border-t border-white/10">
+                        <div className="px-3 pb-3 pt-2 space-y-2 border-t border-white/10">
+                          {place.address && (
+                            <p className="text-[11px] text-white/60">📍 {place.address}</p>
+                          )}
                           {place.visitTip && (
-                            <div className="rounded-xl p-2.5 border mt-2" style={{ background: c.tint, borderColor: c.soft }}>
+                            <div className="rounded-xl p-2.5 border" style={{ background: c.tint, borderColor: c.soft }}>
                               <p className="text-[11px]" style={{ color: c.hex }}>💡 {place.visitTip}</p>
                             </div>
                           )}
-                          {place.story && <p className="text-[10px] text-white/50 leading-relaxed">{place.story}</p>}
-                          {place.price && typeof place.price === 'object' && (
+                          {place.story && <p className="text-[10.5px] text-white/55 leading-relaxed">{place.story}</p>}
+
+                          {!isEvent && place.price && typeof place.price === 'object' && place.price.adult != null && (
                             <div className="grid grid-cols-3 divide-x divide-white/10 bg-white/[0.04] rounded-lg overflow-hidden">
                               <div className="text-center py-2">
                                 <p className="text-[9px] text-white/40">🎓 Öğrenci</p>
-                                <p className="text-[10px] text-white/85 font-medium">{place.price.student}</p>
+                                <p className="text-[10px] text-white/85 font-medium">{place.price.student || '—'}</p>
                               </div>
                               <div className="text-center py-2">
                                 <p className="text-[9px] text-white/40">🧑 Tam</p>
-                                <p className="text-[10px] text-white/85 font-medium">{place.price.adult}</p>
+                                <p className="text-[10px] text-white/85 font-medium">{place.price.adult || '—'}</p>
                               </div>
                               <div className="text-center py-2">
                                 <p className="text-[9px] text-white/40">✈️ Turist</p>
-                                <p className="text-[10px] text-white/85 font-medium">{place.price.tourist}</p>
+                                <p className="text-[10px] text-white/85 font-medium">{place.price.tourist || '—'}</p>
                               </div>
                             </div>
                           )}
+
                           <button
-                            onClick={(e) => { e.stopPropagation(); navigateTo(place.lat, place.lng, mode) }}
-                            className="w-full flex items-center justify-center gap-2 py-2 rounded-xl border"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              openInGoogleMaps(buildSingleDirectionUrl(place.lat, place.lng, mode, startPoint))
+                            }}
+                            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border font-semibold text-[12px]"
                             style={{ background: c.tint, borderColor: c.soft, color: c.hex }}
                           >
                             <IconPin className="w-3.5 h-3.5" />
-                            <span className="text-[12px] font-semibold">Google Maps ile Git</span>
+                            Google Maps ile Yol Tarifi
                           </button>
                         </div>
                       )}
                     </div>
 
-                    {/* Yürüme/sürüş segmenti */}
                     {!isLast && (
                       <div className="flex items-center gap-2 mt-1.5 pl-1">
                         <IconWalk className="w-3.5 h-3.5 text-white/40" />
-                        <span className="text-[10px] text-white/50">
-                          {mode === 'driving' ? 'Sürüş' : 'Yürüme'} {stops[i + 1].travelTimeFromPrev || '~'} dk
-                          {stops[i + 1].distanceFromPrev > 0 && ` (${stops[i + 1].distanceFromPrev > 1 ? stops[i + 1].distanceFromPrev + ' km' : Math.round(stops[i + 1].distanceFromPrev * 1000) + ' m'})`}
+                        <span className="text-[10px] text-white/55">
+                          {mode === 'driving' ? 'Sürüş' : 'Yürüme'} {stops[i + 1]?.travelTimeFromPrev || '~'} dk
+                          {stops[i + 1]?.distanceFromPrev > 0 && ` (${stops[i + 1].distanceFromPrev >= 1 ? `${stops[i + 1].distanceFromPrev} km` : `${Math.round(stops[i + 1].distanceFromPrev * 1000)} m`})`}
                         </span>
                       </div>
                     )}
@@ -1428,34 +952,20 @@ export default function RouteView({
             )
           })}
 
-          {/* Bitiş kartı */}
           <div className="flex gap-3 mt-1">
             <div className="w-[44px] flex flex-col items-center pt-1 flex-shrink-0">
               <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-500/40">
                 <span className="text-base">🏁</span>
               </div>
             </div>
-            <div className="flex-1 rounded-2xl border border-emerald-400/20 p-3 mb-2 flex items-center justify-between gap-2"
+            <div className="flex-1 rounded-2xl border border-emerald-400/20 p-3 mb-2"
                  style={{ background: 'linear-gradient(180deg, rgba(16,185,129,0.12) 0%, rgba(16,185,129,0.04) 100%)' }}>
-              <div>
-                <p className="text-emerald-300 font-semibold text-[13px]">
-                  {route.totalDays > 1 ? `Gün ${activeDay?.dayNumber} Tamamlandı! 🎉` : 'Gezi Planı Hazır! 🎉'}
-                </p>
-                <p className="text-white/55 text-[10px] mt-0.5">
-                  {totalStops} durak · {fmt(activeDay ? activeDay.totalDuration : route.totalDuration)} · {totalDistance} km
-                </p>
-              </div>
-              <button
-                onClick={handleCompleteTrip}
-                disabled={completed}
-                className={`px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition flex-shrink-0 ${
-                  completed
-                    ? 'bg-emerald-500/25 border-emerald-400/40 text-emerald-200'
-                    : 'bg-white/10 border-white/15 text-white hover:bg-emerald-500/20'
-                }`}
-              >
-                {completed ? '✓ Tamamlandı' : 'Tamamladım'}
-              </button>
+              <p className="text-emerald-300 font-semibold text-[13px]">
+                {route.totalDays > 1 ? `Gün ${activeDay?.dayNumber} Tamamlandı! 🎉` : 'Gezi Planın Hazır! 🎉'}
+              </p>
+              <p className="text-white/55 text-[10px] mt-0.5">
+                {totalStops} durak · {fmt(activeDay ? activeDay.totalDuration : route.totalDuration)} gezi · {totalDistance} km
+              </p>
             </div>
           </div>
 
@@ -1468,24 +978,22 @@ export default function RouteView({
               <IconChevronRight className="w-4 h-4" />
             </button>
           )}
-
-          <div className="h-2" />
         </div>
 
-        {/* SAĞ: Sabit harita (sadece geniş ekranda) */}
-        <div className="hidden lg:block w-[44%] max-w-[520px] flex-shrink-0">
+        {/* SAĞ: Sabit Harita (Desktop) */}
+        <div className="hidden lg:block w-[44%] max-w-[540px] flex-shrink-0">
           {mapPanel}
         </div>
       </div>
 
-      {/* ═══ ALT AKSİYON BARI (normal akışta — scroll'u engellemez) ═══ */}
+      {/* ALT AKSİYON BARI */}
       <div className="flex-shrink-0 px-4 pt-2 pb-4 flex gap-2 border-t border-white/[0.06] bg-[#0b1020]">
         <button
-          onClick={() => openFullRoute(stops, mode, activeDayIdx === 0 ? startLocation : null)}
-          className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-purple-500 via-pink-500 to-blue-500 text-white font-semibold text-[14px] sm:text-[15px] shadow-lg shadow-purple-500/40 hover:scale-[1.01] active:scale-95 transition flex items-center justify-center gap-2"
+          onClick={() => openInGoogleMaps(dayGoogleMapsUrl)}
+          className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-purple-500 via-pink-500 to-blue-500 text-white font-semibold text-[14px] shadow-lg shadow-purple-500/40 hover:scale-[1.01] active:scale-95 transition flex items-center justify-center gap-2"
         >
           <IconPlay className="w-4 h-4" />
-          Google Maps’te Başlat
+          Google Maps'te Başlat
         </button>
         <button
           onClick={onBack}
@@ -1496,23 +1004,22 @@ export default function RouteView({
         </button>
         <button
           onClick={handleSaveRoute}
-          className={`px-4 h-[52px] rounded-2xl border flex items-center gap-1.5 active:scale-95 transition text-[12px] font-medium ${
-            saved ? 'bg-amber-500/20 border-amber-400/50 text-amber-300' : 'bg-white/5 border-white/10 text-white hover:bg-white/10'
+          className={`px-4 h-[52px] rounded-2xl border flex items-center gap-1.5 active:scale-95 transition text-[12px] font-semibold ${
+            savedRouteId ? 'bg-amber-500/20 border-amber-400/50 text-amber-300' : 'bg-white/5 border-white/10 text-white hover:bg-white/10'
           }`}
         >
-          <IconBookmark className="w-4 h-4" style={saved ? { fill: 'currentColor' } : undefined} />
-          {saved ? 'Kaydedildi' : 'Kaydet'}
+          <IconBookmark className="w-4 h-4" style={savedRouteId ? { fill: 'currentColor' } : undefined} />
+          {savedRouteId ? 'Kaydedildi' : 'Kaydet'}
         </button>
       </div>
 
-      {/* Toast */}
       {toastMsg && (
-        <div className="fixed left-1/2 bottom-28 -translate-x-1/2 px-4 py-2 bg-[#161229]/95 backdrop-blur-md border border-purple-400/35 text-white text-[12px] rounded-full shadow-2xl animate-toast-in z-[3000] whitespace-nowrap">
+        <div className="fixed left-1/2 bottom-24 -translate-x-1/2 px-4 py-2 bg-[#161e35] border border-purple-400/30 text-white text-[12px] font-medium rounded-full shadow-xl z-[3000]">
           {toastMsg}
         </div>
       )}
 
-      {/* ═══ TAM EKRAN HARİTA MODAL ═══ */}
+      {/* TAM EKRAN HARİTA MODAL */}
       {fullscreenMap && (
         <div className="fixed inset-0 bg-[#0A0E1A] z-[2000] flex flex-col">
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06]">
@@ -1547,9 +1054,15 @@ export default function RouteView({
             </div>
           )}
           <div className="flex-1 relative">
-            <RouteMap stops={stops} geometry={activeDay?.geometry || route.geometry} mode={mode} />
+            <RouteMap
+              stops={stops}
+              geometry={activeDay?.geometry || route.geometry}
+              mode={mode}
+              startPoint={startPoint}
+              tileType={tileType}
+            />
             <button
-              onClick={() => openFullRoute(stops, mode, activeDayIdx === 0 ? startLocation : null)}
+              onClick={() => openInGoogleMaps(dayGoogleMapsUrl)}
               className="absolute bottom-4 right-4 bg-purple-500 text-white text-[12px] font-semibold px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 z-[1000]"
             >
               <IconPin className="w-4 h-4" />
@@ -1562,19 +1075,10 @@ export default function RouteView({
   )
 }
 
-function Stat({ label, value, accent = 'text-white' }) {
-  return (
-    <div className="text-center px-2 min-w-[58px]">
-      <p className={`text-sm font-bold tabular-nums whitespace-nowrap ${accent}`}>{value}</p>
-      <p className="text-[10px] opacity-60 mt-0.5">{label}</p>
-    </div>
-  )
-}
-
 const ACCENTS = {
-  purple:  { bg: 'bg-purple-500/15',  border: 'border-purple-400/25',  text: 'text-purple-300'  },
+  purple: { bg: 'bg-purple-500/15', border: 'border-purple-400/25', text: 'text-purple-300' },
   emerald: { bg: 'bg-emerald-500/15', border: 'border-emerald-400/25', text: 'text-emerald-300' },
-  amber:   { bg: 'bg-amber-500/15',   border: 'border-amber-400/25',   text: 'text-amber-300'   },
+  amber: { bg: 'bg-amber-500/15', border: 'border-amber-400/25', text: 'text-amber-300' },
 }
 
 function StatCard({ icon, accent = 'purple', label, value, sub }) {
@@ -1587,7 +1091,7 @@ function StatCard({ icon, accent = 'purple', label, value, sub }) {
       <div className="min-w-0 flex-1">
         <p className="text-[10px] text-white/50 leading-none">{label}</p>
         <p className="text-white font-bold text-[15px] leading-tight mt-0.5 truncate">{value}</p>
-        {sub && <p className="text-[9px] text-white/40 leading-none mt-0.5">{sub}</p>}
+        {sub && <p className="text-[9px] text-white/40 leading-none mt-0.5 truncate">{sub}</p>}
       </div>
     </div>
   )

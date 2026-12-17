@@ -15,28 +15,6 @@ const CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 30 // 30 days
 export const FALLBACK_IMAGE =
   'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=70'
 
-/**
- * Resolves the display image for a place following strict priority:
- *  1. Existing real place photo
- *  2. Backend-cached Gemini generated image (/generated-places/...)
- *  3. Existing FALLBACK_IMAGE
- */
-export function resolvePlaceImage(place) {
-  const raw = typeof place?.image === 'string' ? place.image.trim() : ''
-  const isGenerated =
-    Boolean(place?.isAiGenerated) ||
-    place?.imageSource === 'gemini' ||
-    raw.startsWith('/generated-places/')
-
-  if (raw && !isGenerated && !raw.includes('photo-1502602898657')) {
-    return { url: raw, imageSource: 'real', isAiGenerated: false }
-  }
-  if (raw && isGenerated) {
-    return { url: raw, imageSource: 'gemini', isAiGenerated: true }
-  }
-  return { url: FALLBACK_IMAGE, imageSource: 'fallback', isAiGenerated: false }
-}
-
 function readCache(query) {
   try {
     const raw = localStorage.getItem(CACHE_PREFIX + query)

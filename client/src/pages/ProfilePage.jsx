@@ -1,432 +1,471 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Sidebar from '../components/Sidebar'
+import PlaceDetailPage from './PlaceDetailPage'
 import {
-  KEYS,
-  readJSON,
-  writeJSON,
-  getUserToken,
-  setUserToken,
-  hydrateFromServerUser,
-  scheduleUserSync,
+  getProfile,
+  saveProfile,
+  getFavCities,
+  getSavedPlaces,
+  toggleSavedPlace,
+  getFavEventIds,
+  getSavedRoutes,
+  getRecentPlaces,
+  clearAllUserData,
 } from '../lib/storage'
 
 const HOBBY_OPTIONS = [
-  { id: 'tarih', label: 'Tarih' },
-  { id: 'muze', label: 'Müze' },
-  { id: 'doga', label: 'Doğa' },
-  { id: 'lezzet', label: 'Lezzet' },
-  { id: 'fotograf', label: 'Fotoğraf' },
-  { id: 'muzik', label: 'Müzik' },
-  { id: 'sanat', label: 'Sanat' },
-  { id: 'deniz', label: 'Deniz' },
-  { id: 'gece', label: 'Gece Hayatı' },
-  { id: 'alisveris', label: 'Alışveriş' },
+  { id: 'tarih', label: '🏛️ Tarih' },
+  { id: 'doğa', label: '🌿 Doğa' },
+  { id: 'sanat', label: '🎨 Sanat' },
+  { id: 'müzik', label: '🎵 Müzik' },
+  { id: 'yemek', label: '🍽️ Yemek' },
+  { id: 'fotoğraf', label: '📷 Fotoğraf' },
+  { id: 'spor', label: '🏃 Spor' },
+  { id: 'mimari', label: '🏗️ Mimari' },
+  { id: 'gece hayati', label: '🌃 Gece Hayatı' },
+  { id: 'romantik', label: '💜 Romantik' },
 ]
 
-export default function ProfilePage({ userInterests = [], onBack, onLogout, onNavigate, onInterestsChange }) {
-  const [profile, setProfile] = useState(() => readJSON(KEYS.PROFILE, { name: '', email: '', city: '', hobbies: [] }))
+function getInitials(name) {
+  if (!name) return '👤'
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p.charAt(0).toLocaleUpperCase('tr')).join('')
+}
+
+export default function ProfilePage({
+  userInterests = [],
+  onLogout,
+  onNavigate,
+  onCitySelect,
+  onOpenSavedRoute,
+}) {
+  const [profile, setProfile] = useState(getProfile)
   const [editOpen, setEditOpen] = useState(false)
-  const [authMode, setAuthMode] = useState(null) // 'login' | 'register' | null
-  const [authUser, setAuthUser] = useState(null)
-  const [authError, setAuthError] = useState('')
-  const [authBusy, setAuthBusy] = useState(false)
-  const [formEmail, setFormEmail] = useState('')
-  const [formPass, setFormPass] = useState('')
-  const [formName, setFormName] = useState('')
+  const [activeTab, setActiveTab] = useState('places') // 'places' | 'cities' | 'routes' | 'history'
+  const [detailPlace, setDetailPlace] = useState(null)
+
+  const [savedPlaces, setSavedPlaces] = useState(getSavedPlaces)
+  const [savedRoutes, setSavedRoutes] = useState(getSavedRoutes)
+  const [favCityIds] = useState(getFavCities)
+  const [favEventIds] = useState(getFavEventIds)
+  const [recentPlaces] = useState(getRecentPlaces)
+  const [allCities, setAllCities] = useState([])
+
+  // AI Personality analysis state
+  const [aiProfile, setAiProfile] = useState(null)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiMessage, setAiMessage] = useState('')
 
   useEffect(() => {
-    if (userInterests.length > 0 && (!profile.hobbies || profile.hobbies.length === 0)) {
+    if ((!profile.hobbies || profile.hobbies.length === 0) && userInterests.length > 0) {
       const next = { ...profile, hobbies: userInterests }
       setProfile(next)
-      writeJSON(KEYS.PROFILE, next)
+      saveProfile(next)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userInterests])
 
   useEffect(() => {
-    const token = getUserToken()
-    if (!token) return
-    fetch('/api/user/me', { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.user) {
-          setAuthUser(data.user)
-          hydrateFromServerUser(data.user)
-          setProfile(readJSON(KEYS.PROFILE, {}))
-        }
-      })
+    fetch('/api/places/cities')
+      .then(r => r.ok ? r.json() : [])
+      .then(list => setAllCities(Array.isArray(list) ? list : []))
       .catch(() => {})
   }, [])
 
-  const stats = useMemo(() => {
-    const favCities = readJSON(KEYS.FAV_CITIES, [])
-    const favPlaces = readJSON(KEYS.FAV_PLACES, [])
-    const favEvents = readJSON(KEYS.FAV_EVENTS, [])
-    const savedRoutes = readJSON(KEYS.SAVED_ROUTES, [])
-    const completedTrips = readJSON(KEYS.COMPLETED_TRIPS, [])
-    const recentPlaces = readJSON(KEYS.RECENT_PLACES, [])
-    return {
-      routes: savedRoutes.length,
-      places: favPlaces.length,
-      cities: favCities.length,
-      events: favEvents.length,
-      completed: completedTrips.length,
-      recent: recentPlaces.length,
+  const favCityObjects = allCities.filter(c => favCityIds.includes(c.id))
+  const completedCount = savedRoutes.filter(r => r.completed).length
+
+  const handleAnalyzePersonality = async () => {
+    if (savedPlaces.length === 0) {
+      setAiMessage('Analiz için önce en az 1 yer beğenmelisin.')
+      return
     }
-  }, [profile, authUser])
-
-  const handleSaveProfile = (next) => {
-    setProfile(next)
-    writeJSON(KEYS.PROFILE, next)
-    onInterestsChange?.(next.hobbies || [])
-    scheduleUserSync()
-    setEditOpen(false)
-  }
-
-  const handleAuthSubmit = async (e) => {
-    e.preventDefault()
-    setAuthError('')
-    setAuthBusy(true)
+    setAiLoading(true)
+    setAiMessage('')
     try {
-      const endpoint = authMode === 'register' ? '/api/user/register' : '/api/user/login'
-      const body =
-        authMode === 'register'
-          ? {
-              name: formName,
-              email: formEmail,
-              password: formPass,
-              city: profile.city || '',
-              initialData: {
-                hobbies: profile.hobbies || [],
-                favCities: readJSON(KEYS.FAV_CITIES, []),
-                favPlaces: readJSON(KEYS.FAV_PLACES, []),
-                favEvents: readJSON(KEYS.FAV_EVENTS, []),
-                savedRoutes: readJSON(KEYS.SAVED_ROUTES, []),
-                completedTrips: readJSON(KEYS.COMPLETED_TRIPS, []),
-                recentPlaces: readJSON(KEYS.RECENT_PLACES, []),
-              },
-            }
-          : { email: formEmail, password: formPass }
-
-      const res = await fetch(endpoint, {
+      const res = await fetch('/api/ai/profile', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify({
+          cityId: savedPlaces[0]?.cityId || 'istanbul',
+          likedIds: savedPlaces.map(p => p.id),
+          skippedIds: [],
+          swipeEvents: [],
+        }),
       })
       const data = await res.json()
       if (!res.ok) {
-        setAuthError(data.message || 'İşlem başarısız oldu.')
-        setAuthBusy(false)
-        return
+        setAiMessage(data.error === 'AI_NOT_CONFIGURED'
+          ? 'AI analizi için sunucuda GEMINI_API_KEY tanımlanmalıdır.'
+          : (data.message || data.error || 'AI analizi yapılamadı.'))
+      } else {
+        setAiProfile(data.profile)
       }
-      setUserToken(data.token)
-      setAuthUser(data.user)
-      hydrateFromServerUser(data.user)
-      setProfile(readJSON(KEYS.PROFILE, {}))
-      setAuthMode(null)
-      setFormPass('')
     } catch {
-      setAuthError('Sunucuya bağlanılamadı.')
+      setAiMessage('Sunucuya bağlanılamadı.')
     } finally {
-      setAuthBusy(false)
+      setAiLoading(false)
     }
   }
 
-  const handleSignOut = () => {
-    setUserToken('')
-    setAuthUser(null)
-    onLogout?.()
+  const updateProfile = (patch) => {
+    const next = { ...profile, ...patch }
+    setProfile(next)
+    saveProfile(next)
   }
 
-  const displayName = profile.name?.trim() || authUser?.name || 'Gezgin'
-  const displayEmail = authUser?.email || profile.email?.trim() || 'Misafir oturumu (yerel kayıt)'
-  const initials = displayName
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() || '')
-    .join('') || 'G'
+  const handleRemovePlace = (place) => {
+    setSavedPlaces(toggleSavedPlace(place))
+  }
+
+  const handleLogout = () => {
+    clearAllUserData()
+    onLogout?.()
+  }
 
   return (
     <div className="h-full flex bg-[#0a0617] text-white overflow-hidden">
       <Sidebar active="profile" onNavigate={onNavigate} />
 
-      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-        <header className="flex-shrink-0 px-4 lg:px-6 pt-5 pb-3 border-b border-white/[0.06] flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button onClick={onBack} className="lg:hidden w-9 h-9 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center">
-              ←
-            </button>
-            <h1 className="text-[20px] font-bold tracking-tight">Profilim</h1>
-          </div>
-          <button
-            onClick={() => setEditOpen(true)}
-            className="px-3.5 py-1.5 rounded-xl bg-white/[0.06] border border-white/10 text-[12px] font-semibold hover:bg-white/[0.10]"
-          >
-            Profili Düzenle
-          </button>
-        </header>
-
-        <main className="flex-1 overflow-y-auto px-4 lg:px-6 py-5">
-          <div className="max-w-2xl mx-auto space-y-6">
-            {/* PROFİL KARTI */}
-            <div className="rounded-3xl p-5 border border-white/10 bg-white/[0.04] flex flex-col sm:flex-row sm:items-center gap-4">
-              <div
-                className="w-16 h-16 rounded-2xl flex items-center justify-center text-[22px] font-extrabold text-white flex-shrink-0"
-                style={{ background: 'linear-gradient(135deg, #A855F7 0%, #EC4899 100%)' }}
-              >
-                {initials}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-[20px] font-bold">{displayName}</h2>
-                  {authUser ? (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">
-                      ✓ Hesap Senkronize
-                    </span>
-                  ) : (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/30">
-                      Misafir
-                    </span>
-                  )}
-                </div>
-                <p className="text-[12.5px] text-white/55 mt-0.5">{displayEmail}</p>
-                {profile.city && (
-                  <p className="text-[12px] text-purple-300 mt-1">📍 {profile.city}</p>
-                )}
-              </div>
-              {!authUser && (
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => { setAuthMode('login'); setAuthError('') }}
-                    className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-[12px] font-semibold"
-                  >
-                    Giriş Yap
-                  </button>
-                  <button
-                    onClick={() => { setAuthMode('register'); setAuthError('') }}
-                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-[12px] font-bold"
-                  >
-                    Kayıt Ol
-                  </button>
-                </div>
-              )}
+      <div className="flex-1 min-w-0 overflow-y-auto overscroll-contain">
+        <div className="max-w-4xl mx-auto px-5 py-6 space-y-6">
+          {/* Profil Başlığı */}
+          <div className="rounded-3xl p-5 sm:p-6 bg-white/[0.04] border border-white/10 flex flex-col sm:flex-row items-center gap-5">
+            <div
+              className="w-24 h-24 rounded-full flex items-center justify-center text-3xl font-bold text-white flex-shrink-0"
+              style={{
+                background: 'linear-gradient(135deg, #A855F7 0%, #6366F1 50%, #EC4899 100%)',
+                boxShadow: '0 14px 34px -8px rgba(168,85,247,0.55)',
+              }}
+            >
+              {getInitials(profile.name)}
             </div>
 
-            {/* İSTATİSTİKLER */}
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-              <StatTile label="Rota" value={stats.routes} onClick={() => onNavigate?.('routes')} />
-              <StatTile label="Favori Yer" value={stats.places} onClick={() => onNavigate?.('favorites')} />
-              <StatTile label="Şehir" value={stats.cities} onClick={() => onNavigate?.('favorites')} />
-              <StatTile label="Etkinlik" value={stats.events} onClick={() => onNavigate?.('favorites')} />
-              <StatTile label="Tamamlanan" value={stats.completed} onClick={() => onNavigate?.('routes')} />
-              <StatTile label="Keşif" value={stats.recent} onClick={() => onNavigate?.('discover')} />
-            </div>
+            <div className="flex-1 text-center sm:text-left min-w-0">
+              <h1 className="text-xl font-bold truncate">{profile.name || 'Gezgin Profili'}</h1>
+              <p className="text-xs text-white/55 mt-0.5">{profile.email || 'Profil bilgilerini düzenleyerek kişiselleştir'}</p>
+              {profile.city && <p className="text-xs text-purple-300 mt-1">📍 {profile.city}</p>}
 
-            {/* İLGİ ALANLARI */}
-            <div className="rounded-2xl p-4 border border-white/10 bg-white/[0.03]">
-              <div className="flex items-center justify-between mb-2.5">
-                <h3 className="text-[13px] font-bold text-white/80 uppercase tracking-wider">İlgi Alanların</h3>
-                <button onClick={() => setEditOpen(true)} className="text-[11.5px] text-purple-300 font-semibold">
-                  Düzenle
-                </button>
-              </div>
-              {profile.hobbies?.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {profile.hobbies.map((h) => {
-                    const opt = HOBBY_OPTIONS.find((o) => o.id === h)
+              {profile.hobbies?.length > 0 && (
+                <div className="flex flex-wrap justify-center sm:justify-start gap-1.5 mt-3">
+                  {profile.hobbies.map(h => {
+                    const opt = HOBBY_OPTIONS.find(o => o.id === h)
                     return (
-                      <span key={h} className="text-[11.5px] font-semibold px-3 py-1 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/30">
+                      <span key={h} className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-purple-500/15 text-purple-200 border border-purple-400/25">
                         {opt?.label || h}
                       </span>
                     )
                   })}
                 </div>
-              ) : (
-                <p className="text-[12px] text-white/45">
-                  İlgi alanlarını seçerek ana sayfadaki önerileri kişiselleştirebilirsin.
-                </p>
               )}
             </div>
 
-            {/* HIZLI MENÜ */}
-            <div className="space-y-2">
-              {[
-                { label: 'Kaydedilen Rotalarım', desc: `${stats.routes} kayıtlı rota, ${stats.completed} tamamlanan gezi`, key: 'routes', emoji: '🗺️' },
-                { label: 'Favori Yerlerim & Şehirlerim', desc: `${stats.places} mekan, ${stats.cities} şehir, ${stats.events} etkinlik`, key: 'favorites', emoji: '❤️' },
-                { label: 'Etkinlik Takvimi', desc: 'Şehir içi konser, festival ve atölyeler', key: 'events', emoji: '🎟️' },
-                { label: 'İçerik & Veri Yönetim Paneli', desc: '81 il kapsama raporu, mekan ve etkinlik yönetimi', key: 'admin', emoji: '🛡️' },
-              ].map((item) => (
-                <button
-                  key={item.key}
-                  onClick={() => onNavigate?.(item.key)}
-                  className="w-full p-3.5 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.07] transition flex items-center gap-3 text-left"
-                >
-                  <span className="w-10 h-10 rounded-xl bg-white/[0.06] flex items-center justify-center text-lg">{item.emoji}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[14px] font-semibold text-white">{item.label}</p>
-                    <p className="text-[11.5px] text-white/50 truncate">{item.desc}</p>
-                  </div>
-                  <span className="text-white/40">→</span>
-                </button>
-              ))}
+            <div className="flex sm:flex-col gap-2">
+              <button
+                onClick={() => setEditOpen(true)}
+                className="px-4 py-2 rounded-xl bg-purple-500 text-white text-xs font-semibold hover:bg-purple-600 transition"
+              >
+                ✏️ Profili Düzenle
+              </button>
+              <button
+                onClick={() => onNavigate?.('admin')}
+                className="px-4 py-2 rounded-xl bg-white/[0.06] border border-white/10 text-white/80 text-xs font-semibold hover:bg-white/10 transition"
+              >
+                🛡️ Yönetim Paneli
+              </button>
             </div>
+          </div>
 
-            {/* ÇIKIŞ */}
+          {/* Kişisel İstatistikler */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <StatBox value={savedRoutes.length} label="Kayıtlı Rota" />
+            <StatBox value={completedCount} label="Tamamlanan Gezi" />
+            <StatBox value={savedPlaces.length} label="Beğenilen Yer" />
+            <StatBox value={favCityIds.length} label="Favori Şehir" />
+            <StatBox value={favEventIds.length} label="Etkinlik" />
+          </div>
+
+          {/* AI Gezgin Kişiliği Kartı */}
+          <div className="rounded-2xl p-4 bg-gradient-to-r from-purple-500/15 via-pink-500/10 to-blue-500/15 border border-purple-400/25">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div>
+                <h2 className="text-sm font-bold flex items-center gap-1.5">✨ AI Gezgin Kişiliği Analizi</h2>
+                <p className="text-xs text-white/60 mt-0.5">
+                  Beğendiğin {savedPlaces.length} yer üzerinden seyahat tarzını ve rota ipuçlarını çıkarır.
+                </p>
+              </div>
+              <button
+                onClick={handleAnalyzePersonality}
+                disabled={aiLoading}
+                className="px-4 py-2 rounded-xl bg-purple-500 hover:bg-purple-600 text-xs font-semibold text-white disabled:opacity-50 transition"
+              >
+                {aiLoading ? 'Analiz ediliyor...' : 'Analiz Et'}
+              </button>
+            </div>
+            {aiMessage && <p className="text-xs text-amber-200 mt-2">{aiMessage}</p>}
+            {aiProfile && (
+              <div className="mt-3 pt-3 border-t border-white/10 space-y-1.5">
+                <p className="text-base font-bold text-purple-200">{aiProfile.badge}</p>
+                <p className="text-xs text-white/80">{aiProfile.tagline}</p>
+                {Array.isArray(aiProfile.quirks) && aiProfile.quirks.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {aiProfile.quirks.map((q, i) => (
+                      <span key={i} className="text-[11px] px-2.5 py-1 rounded-full bg-white/10 text-white/80">{q}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Sekmeler */}
+          <div className="flex gap-2 overflow-x-auto scrollbar-none">
+            {[
+              { id: 'places', label: `❤️ Beğenilen Yerler (${savedPlaces.length})` },
+              { id: 'cities', label: `🏙️ Favori Şehirler (${favCityObjects.length})` },
+              { id: 'routes', label: `🗺️ Rotalarım (${savedRoutes.length})` },
+              { id: 'history', label: `🕒 Keşif Geçmişi (${recentPlaces.length})` },
+            ].map(t => (
+              <button
+                key={t.id}
+                onClick={() => setActiveTab(t.id)}
+                className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
+                  activeTab === t.id
+                    ? 'bg-purple-500 text-white border-purple-400'
+                    : 'bg-white/[0.04] text-white/65 border-white/10 hover:text-white'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Sekme İçerikleri */}
+          {activeTab === 'places' && (
+            savedPlaces.length === 0 ? (
+              <EmptyBox text="Henüz beğendiğin mekan yok. Keşfet veya Swipe üzerinden yer beğenebilirsin." />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {savedPlaces.map(p => (
+                  <div key={p.id} className="rounded-2xl p-3 bg-white/[0.04] border border-white/10 flex items-center gap-3">
+                    <div
+                      onClick={() => setDetailPlace(p)}
+                      className="w-14 h-14 rounded-xl overflow-hidden bg-white/5 flex-shrink-0 cursor-pointer"
+                    >
+                      {p.image && <img src={p.image} alt={p.name} loading="lazy" className="w-full h-full object-cover" />}
+                    </div>
+                    <div onClick={() => setDetailPlace(p)} className="flex-1 min-w-0 cursor-pointer">
+                      <p className="font-bold text-xs text-white truncate">{p.name}</p>
+                      <p className="text-[10.5px] text-white/55 truncate">{p.cityName || p.cityId}</p>
+                    </div>
+                    <button onClick={() => handleRemovePlace(p)} className="text-white/40 hover:text-red-300 text-xs px-1">✕</button>
+                  </div>
+                ))}
+              </div>
+            )
+          )}
+
+          {activeTab === 'cities' && (
+            favCityObjects.length === 0 ? (
+              <EmptyBox text="Henüz favori şehir eklemedin." />
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {favCityObjects.map(c => (
+                  <button
+                    key={c.id}
+                    onClick={() => onCitySelect?.(c)}
+                    className="rounded-2xl p-3 bg-white/[0.04] border border-white/10 hover:border-purple-400/40 text-left transition"
+                  >
+                    <p className="font-bold text-sm">{c.name}</p>
+                    <p className="text-[11px] text-white/50 mt-0.5">📍 {c.placeCount || 0} yer</p>
+                  </button>
+                ))}
+              </div>
+            )
+          )}
+
+          {activeTab === 'routes' && (
+            savedRoutes.length === 0 ? (
+              <EmptyBox text="Henüz kayıtlı rotan yok." />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {savedRoutes.map(r => (
+                  <button
+                    key={r.id}
+                    onClick={() => onOpenSavedRoute?.(r)}
+                    className="rounded-2xl p-4 bg-white/[0.04] border border-white/10 hover:border-purple-400/40 text-left transition flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm truncate">{r.title}</p>
+                      <p className="text-[11px] text-white/55 mt-0.5">
+                        {r.totalDays} gün · {r.totalPlaces} durak · {r.totalDistance} km
+                      </p>
+                    </div>
+                    <span className="text-xs font-semibold text-purple-300 flex-shrink-0">
+                      {r.completed ? '✓ Gezildi' : 'Aç →'}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )
+          )}
+
+          {activeTab === 'history' && (
+            recentPlaces.length === 0 ? (
+              <EmptyBox text="Son incelediğin yerler burada listelenir." />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {recentPlaces.map(p => (
+                  <button
+                    key={p.id}
+                    onClick={() => setDetailPlace(p)}
+                    className="rounded-2xl p-3 bg-white/[0.04] border border-white/10 hover:border-purple-400/40 text-left flex items-center gap-3"
+                  >
+                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-white/5 flex-shrink-0">
+                      {p.image && <img src={p.image} alt={p.name} loading="lazy" className="w-full h-full object-cover" />}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-xs truncate">{p.name}</p>
+                      <p className="text-[10.5px] text-white/50 truncate">{p.cityName || p.cityId}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )
+          )}
+
+          {/* Çıkış */}
+          <div className="pt-4 border-t border-white/[0.06]">
             <button
-              onClick={handleSignOut}
-              className="w-full py-3 rounded-2xl border border-purple-400/25 bg-purple-500/[0.06] hover:bg-purple-500/[0.12] text-purple-200 text-[13.5px] font-semibold transition"
+              onClick={handleLogout}
+              className="px-5 py-2.5 rounded-xl text-xs font-semibold text-red-300 bg-red-500/10 border border-red-400/25 hover:bg-red-500/20 transition"
             >
-              {authUser ? 'Hesaptan Çıkış Yap' : 'Başlangıç Ekranına Dön'}
+              Verileri Temizle ve Çıkış Yap
             </button>
           </div>
-        </main>
+        </div>
       </div>
 
-      {/* GİRİŞ / KAYIT MODALI */}
-      {authMode && (
-        <div className="fixed inset-0 z-[5000] bg-black/75 backdrop-blur-md flex items-center justify-center p-4" onClick={() => setAuthMode(null)}>
-          <form
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={handleAuthSubmit}
-            className="w-full max-w-md rounded-3xl p-6 bg-[#131024] border border-white/15 space-y-4"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-[18px] font-bold">
-                {authMode === 'register' ? 'Hesap Oluştur' : 'Giriş Yap'}
-              </h3>
-              <button type="button" onClick={() => setAuthMode(null)} className="text-white/50 hover:text-white">✕</button>
-            </div>
-            <p className="text-[12px] text-white/60">
-              {authMode === 'register'
-                ? 'Favorilerin, rotaların ve keşif geçmişin hesabına güvenle senkronize edilir.'
-                : 'Kayıtlı rotalarına ve favorilerine erişmek için giriş yap.'}
-            </p>
-            {authError && (
-              <div className="p-3 rounded-xl bg-red-500/15 border border-red-400/35 text-red-200 text-xs">{authError}</div>
-            )}
-            {authMode === 'register' && (
-              <input
-                type="text"
-                required
-                value={formName}
-                onChange={(e) => setFormName(e.target.value)}
-                placeholder="Ad Soyad"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-sm text-white outline-none"
-              />
-            )}
-            <input
-              type="email"
-              required
-              value={formEmail}
-              onChange={(e) => setFormEmail(e.target.value)}
-              placeholder="E-posta adresi"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-sm text-white outline-none"
-            />
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={formPass}
-              onChange={(e) => setFormPass(e.target.value)}
-              placeholder="Şifre (en az 6 karakter)"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-sm text-white outline-none"
-            />
-            <button
-              type="submit"
-              disabled={authBusy}
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold text-sm disabled:opacity-60"
-            >
-              {authBusy ? 'İşleniyor...' : authMode === 'register' ? 'Kayıt Ol ve Senkronize Et' : 'Giriş Yap'}
-            </button>
-            <button
-              type="button"
-              onClick={() => { setAuthMode(authMode === 'register' ? 'login' : 'register'); setAuthError('') }}
-              className="w-full text-center text-xs text-purple-300 hover:text-purple-100"
-            >
-              {authMode === 'register' ? 'Zaten hesabın var mı? Giriş yap' : 'Hesabın yok mu? Kayıt ol'}
-            </button>
-          </form>
-        </div>
-      )}
-
-      {/* PROFİL DÜZENLEME MODALI */}
       {editOpen && (
         <EditProfileModal
           profile={profile}
-          onSave={handleSaveProfile}
+          onSave={(p) => { updateProfile(p); setEditOpen(false) }}
           onClose={() => setEditOpen(false)}
+        />
+      )}
+
+      {detailPlace && (
+        <PlaceDetailPage
+          place={detailPlace}
+          cityName={detailPlace.cityName}
+          onBack={() => setDetailPlace(null)}
         />
       )}
     </div>
   )
 }
 
-function StatTile({ label, value, onClick }) {
+function StatBox({ value, label }) {
   return (
-    <button
-      onClick={onClick}
-      className="p-3 rounded-2xl border border-white/10 bg-white/[0.04] hover:border-purple-400/40 transition text-center"
-    >
-      <p className="text-[18px] font-extrabold text-white tabular-nums">{value}</p>
+    <div className="rounded-2xl p-3 bg-white/[0.04] border border-white/10 text-center">
+      <p className="text-xl font-bold text-white">{value}</p>
       <p className="text-[10.5px] text-white/55 mt-0.5">{label}</p>
-    </button>
+    </div>
+  )
+}
+
+function EmptyBox({ text }) {
+  return (
+    <div className="rounded-2xl p-6 bg-white/[0.03] border border-white/10 text-center text-xs text-white/55">
+      {text}
+    </div>
   )
 }
 
 function EditProfileModal({ profile, onSave, onClose }) {
-  const [name, setName] = useState(profile.name || '')
-  const [city, setCity] = useState(profile.city || '')
-  const [hobbies, setHobbies] = useState(Array.isArray(profile.hobbies) ? profile.hobbies : [])
+  const [draft, setDraft] = useState({
+    name: profile.name || '',
+    email: profile.email || '',
+    city: profile.city || '',
+    hobbies: profile.hobbies || [],
+  })
 
   const toggleHobby = (id) => {
-    setHobbies((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+    setDraft(d => ({
+      ...d,
+      hobbies: d.hobbies.includes(id) ? d.hobbies.filter(h => h !== id) : [...d.hobbies, id],
+    }))
   }
 
   return (
-    <div className="fixed inset-0 z-[5000] bg-black/75 backdrop-blur-md flex items-center justify-center p-4" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-3xl p-6 bg-[#131024] border border-white/15 space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-[17px] font-bold">Profili Düzenle</h3>
-          <button onClick={onClose} className="text-white/50 hover:text-white">✕</button>
+    <div className="fixed inset-0 z-[5000] flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm" onClick={onClose}>
+      <div
+        className="w-full sm:max-w-md bg-[#0f1729] border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-bold">Profili Düzenle</h3>
+          <button onClick={onClose} className="w-8 h-8 rounded-full bg-white/[0.06] flex items-center justify-center text-xs">✕</button>
         </div>
-        <div className="space-y-2.5">
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Adın"
-            className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-sm text-white outline-none"
-          />
-          <input
-            type="text"
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            placeholder="Yaşadığın şehir (ör. Ankara, İstanbul)"
-            className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-sm text-white outline-none"
-          />
-        </div>
-        <div>
-          <p className="text-[11px] font-bold text-white/60 uppercase mb-2">İlgi Alanları</p>
-          <div className="flex flex-wrap gap-1.5">
-            {HOBBY_OPTIONS.map((opt) => {
-              const active = hobbies.includes(opt.id)
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => toggleHobby(opt.id)}
-                  className={`px-3 py-1 rounded-full text-xs font-semibold border transition ${
-                    active ? 'bg-purple-500/30 border-purple-400 text-white' : 'bg-white/[0.04] border-white/10 text-white/60'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              )
-            })}
+
+        <div className="space-y-3">
+          <div>
+            <label className="text-[10.5px] text-white/55 uppercase font-bold block mb-1">Ad Soyad</label>
+            <input
+              type="text"
+              value={draft.name}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              placeholder="Adın Soyadın"
+              className="w-full bg-white/[0.05] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-purple-400"
+            />
+          </div>
+          <div>
+            <label className="text-[10.5px] text-white/55 uppercase font-bold block mb-1">E-posta</label>
+            <input
+              type="email"
+              value={draft.email}
+              onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+              placeholder="ornek@mail.com"
+              className="w-full bg-white/[0.05] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-purple-400"
+            />
+          </div>
+          <div>
+            <label className="text-[10.5px] text-white/55 uppercase font-bold block mb-1">Yaşadığın Şehir</label>
+            <input
+              type="text"
+              value={draft.city}
+              onChange={(e) => setDraft({ ...draft, city: e.target.value })}
+              placeholder="İstanbul, Ankara, İzmir..."
+              className="w-full bg-white/[0.05] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-purple-400"
+            />
+          </div>
+
+          <div>
+            <label className="text-[10.5px] text-white/55 uppercase font-bold block mb-2">İlgi Alanları</label>
+            <div className="flex gap-1.5 flex-wrap">
+              {HOBBY_OPTIONS.map(h => {
+                const active = draft.hobbies.includes(h.id)
+                return (
+                  <button
+                    key={h.id}
+                    type="button"
+                    onClick={() => toggleHobby(h.id)}
+                    className={`text-xs font-semibold px-3 py-1.5 rounded-full border transition ${
+                      active
+                        ? 'bg-purple-500 text-white border-purple-400'
+                        : 'bg-white/[0.04] text-white/65 border-white/10'
+                    }`}
+                  >
+                    {h.label}
+                  </button>
+                )
+              })}
+            </div>
           </div>
         </div>
+
         <button
-          onClick={() => onSave({ ...profile, name, city, hobbies })}
-          className="w-full py-3 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold text-sm"
+          onClick={() => onSave(draft)}
+          className="w-full mt-5 py-3 rounded-2xl text-white font-semibold text-sm bg-gradient-to-r from-purple-500 to-pink-500"
         >
           Kaydet
         </button>

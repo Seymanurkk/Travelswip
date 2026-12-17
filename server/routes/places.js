@@ -1,163 +1,101 @@
 const express = require('express');
 const router = express.Router();
-const {
-  getEnrichedCities,
-  getPlacesRaw,
-  normalizePlace,
-  haversineKm,
-  getCoverageReport,
-} = require('../lib/dataStore');
+const store = require('../lib/dataStore');
 
-// GET /api/places/cities - 81 il + bölgeler + turlar (plaka, bölge, koordinat, mekan/etkinlik sayısı)
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const toRad = d => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// GET /api/places/cities - All cities with live placeCount & eventCount
 router.get('/cities', (req, res) => {
-  const { region, hasPlaces, includeTours = '1', lat, lng } = req.query;
-  let list = getEnrichedCities();
-
-  if (includeTours === '0' || includeTours === 'false') {
-    list = list.filter((c) => !c.isTour);
-  }
-  if (region && region !== 'all') {
-    list = list.filter((c) => c.region === region);
-  }
-  if (hasPlaces === '1' || hasPlaces === 'true') {
-    list = list.filter((c) => c.placeCount > 0);
-  }
-
-  const userLat = lat != null ? parseFloat(lat) : null;
-  const userLng = lng != null ? parseFloat(lng) : null;
-  if (Number.isFinite(userLat) && Number.isFinite(userLng)) {
-    list = list.map((c) => {
-      const dist = haversineKm(userLat, userLng, c.lat, c.lng);
-      return { ...c, distanceKm: dist != null ? Math.round(dist) : null };
-    });
-  }
-
-  res.json(list);
+  res.json(store.getCities());
 });
 
-// GET /api/places/coverage - 81 il kapsama özeti (salt-okunur)
-router.get('/coverage', (req, res) => {
-  res.json(getCoverageReport());
-});
+// GET /api/places/featured - Top rated / nearby places across Turkey
+router.get('/featured', (req, res) => {
+  const { category, free, lat, lng, limit = 12 } = req.query;
+  let list = store.getPlaces().filter(p => p.image);
 
-// GET /api/places/all - Tüm şehirlerdeki mekanlarda filtreli/yakınlık bazlı listeleme
-router.get('/all', (req, res) => {
-  const { cityId, category, maxPrice, free, q, lat, lng, radiusKm, limit = '50' } = req.query;
-  let list = getPlacesRaw().map(normalizePlace);
-
-  if (cityId && cityId !== 'all') {
-    list = list.filter((p) => p.cityId === cityId);
-  }
   if (category && category !== 'all') {
-    list = list.filter((p) => p.category === category);
+    list = list.filter(p => p.category === category);
   }
   if (free === '1' || free === 'true') {
-    list = list.filter((p) => p.priceLevel === 0);
-  }
-  if (maxPrice !== undefined && maxPrice !== '') {
-    const max = parseInt(maxPrice, 10);
-    if (!Number.isNaN(max)) list = list.filter((p) => (p.priceLevel ?? 0) <= max);
-  }
-  if (q && q.trim()) {
-    const needle = q.trim().toLocaleLowerCase('tr');
-    list = list.filter((p) =>
-      [p.name, p.description, p.address, p.district, ...(p.tags || [])]
-        .filter(Boolean)
-        .some((s) => String(s).toLocaleLowerCase('tr').includes(needle))
-    );
+    list = list.filter(p => p.priceLevel === 0);
   }
 
-  const userLat = lat != null ? parseFloat(lat) : null;
-  const userLng = lng != null ? parseFloat(lng) : null;
-  if (Number.isFinite(userLat) && Number.isFinite(userLng)) {
+  const uLat = parseFloat(lat);
+  const uLng = parseFloat(lng);
+  if (!Number.isNaN(uLat) && !Number.isNaN(uLng)) {
     list = list
-      .map((p) => {
-        const d = haversineKm(userLat, userLng, p.lat, p.lng);
-        return { ...p, distanceKm: d != null ? Math.round(d * 10) / 10 : null };
-      })
-      .sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
-
-    const maxR = radiusKm ? parseFloat(radiusKm) : null;
-    if (Number.isFinite(maxR)) {
-      list = list.filter((p) => p.distanceKm != null && p.distanceKm <= maxR);
-    }
+      .map(p => ({ ...p, distanceKm: Math.round(haversineKm(uLat, uLng, p.lat, p.lng) * 10) / 10 }))
+      .sort((a, b) => a.distanceKm - b.distanceKm);
   } else {
-    list.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+    list = list.sort((a, b) => (b.rating || 0) - (a.rating || 0));
   }
 
-  const maxLimit = Math.min(Math.max(parseInt(limit, 10) || 50, 1), 400);
-  res.json({ places: list.slice(0, maxLimit), total: list.length });
+  const max = Math.min(50, Math.max(1, parseInt(limit, 10) || 12));
+  res.json({ places: list.slice(0, max), total: list.length });
 });
 
-// GET /api/places/detail/:id - Tekil mekan detayı + aynı şehirdeki yakın yerler
-router.get('/detail/:id', (req, res) => {
-  const idParam = req.params.id;
-  const allPlaces = getPlacesRaw();
-  const raw = allPlaces.find((p) => String(p.id) === String(idParam));
-  if (!raw) {
-    return res.status(404).json({ error: 'PLACE_NOT_FOUND', message: 'Mekan bulunamadı.' });
-  }
-  const place = normalizePlace(raw);
-  const city = getEnrichedCities().find((c) => c.id === place.cityId) || null;
-  const nearby = allPlaces
-    .filter((p) => p.cityId === place.cityId && String(p.id) !== String(place.id))
-    .map((p) => {
-      const dist = haversineKm(place.lat, place.lng, p.lat, p.lng);
-      return { ...normalizePlace(p), distanceKm: dist != null ? Math.round(dist * 10) / 10 : null };
-    })
-    .sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity))
-    .slice(0, 6);
-
-  res.json({ place, city, nearby });
+// GET /api/places/item/:placeId - Single place detail
+router.get('/item/:placeId', (req, res) => {
+  const place = store.getPlaceById(req.params.placeId);
+  if (!place) return res.status(404).json({ error: 'Mekan bulunamadı' });
+  res.json(place);
 });
 
-// GET /api/places/:cityId - Şehir veya Tur rotası için mekanlar (filtreli)
+// GET /api/places/:cityId - Places for a city (or regional tour) with filters
 router.get('/:cityId', (req, res) => {
   const { cityId } = req.params;
-  const { category, maxPrice, free, tags, q } = req.query;
+  const { category, maxPrice, tags, district, free, q } = req.query;
 
-  const cities = getEnrichedCities();
-  const city = cities.find((c) => c.id === cityId) || null;
-
-  let filtered = getPlacesRaw().map(normalizePlace);
-  if (city?.isTour && Array.isArray(city.cityIds)) {
-    const idSet = new Set(city.cityIds);
-    filtered = filtered.filter((p) => idSet.has(p.cityId));
-  } else {
-    filtered = filtered.filter((p) => p.cityId === cityId);
-  }
+  let filtered = store.getPlaces({ cityId });
 
   if (category && category !== 'all') {
-    filtered = filtered.filter((p) => p.category === category);
+    filtered = filtered.filter(p => p.category === category);
   }
 
   if (free === '1' || free === 'true') {
-    filtered = filtered.filter((p) => p.priceLevel === 0);
+    filtered = filtered.filter(p => p.priceLevel === 0);
+  } else if (maxPrice !== undefined && maxPrice !== '') {
+    const maxP = parseInt(maxPrice, 10);
+    if (!Number.isNaN(maxP)) {
+      filtered = filtered.filter(p => (p.priceLevel ?? 0) <= maxP);
+    }
   }
 
-  if (maxPrice !== undefined && maxPrice !== '') {
-    const max = parseInt(maxPrice, 10);
-    if (!Number.isNaN(max)) {
-      filtered = filtered.filter((p) => (p.priceLevel ?? 0) <= max);
-    }
+  if (district && district.trim()) {
+    const needle = district.trim().toLocaleLowerCase('tr');
+    filtered = filtered.filter(p =>
+      (p.district && p.district.toLocaleLowerCase('tr').includes(needle)) ||
+      (p.address && p.address.toLocaleLowerCase('tr').includes(needle))
+    );
   }
 
   if (tags) {
-    const tagList = tags.split(',').map((t) => t.trim().toLocaleLowerCase('tr'));
-    filtered = filtered.filter((p) =>
-      (p.tags || []).some((t) => tagList.includes(String(t).toLocaleLowerCase('tr')))
+    const tagList = tags.split(',').map(t => t.trim().toLocaleLowerCase('tr')).filter(Boolean);
+    filtered = filtered.filter(p =>
+      (p.tags || []).some(t => tagList.includes(String(t).toLocaleLowerCase('tr')))
     );
   }
 
   if (q && q.trim()) {
     const needle = q.trim().toLocaleLowerCase('tr');
-    filtered = filtered.filter((p) =>
-      [p.name, p.description, p.address, p.district, ...(p.tags || [])]
+    filtered = filtered.filter(p =>
+      [p.name, p.description, p.address, p.district, p.category, ...(p.tags || [])]
         .filter(Boolean)
-        .some((s) => String(s).toLocaleLowerCase('tr').includes(needle))
+        .some(s => String(s).toLocaleLowerCase('tr').includes(needle))
     );
   }
 
+  const city = store.getCities().find(c => c.id === cityId) || null;
   res.json({
     city,
     places: filtered,
@@ -165,16 +103,10 @@ router.get('/:cityId', (req, res) => {
   });
 });
 
-// GET /api/places/:cityId/categories - Şehir/tur için mevcut kategoriler
+// GET /api/places/:cityId/categories - Available categories for a city or tour
 router.get('/:cityId/categories', (req, res) => {
-  const { cityId } = req.params;
-  const city = getEnrichedCities().find((c) => c.id === cityId);
-  const all = getPlacesRaw();
-  const cityPlaces =
-    city?.isTour && Array.isArray(city.cityIds)
-      ? all.filter((p) => city.cityIds.includes(p.cityId))
-      : all.filter((p) => p.cityId === cityId);
-  const categories = [...new Set(cityPlaces.map((p) => p.category).filter(Boolean))];
+  const cityPlaces = store.getPlaces({ cityId: req.params.cityId });
+  const categories = [...new Set(cityPlaces.map(p => p.category).filter(Boolean))];
   res.json(categories);
 });
 

@@ -713,5 +713,255 @@
     "hero": "Cappadocia ATV safari fairy chimneys wide valleys",
     "secondary": "Cappadocia ATV quad bike close-up dust",
     "atmosphere": "Cappadocia ATV safari sunset valleys riders adventure"
+  },
+  "Cumhuriyet Müzesi (II. TBMM)": {
+    "hero": "Second Turkish Grand National Assembly Ankara museum",
+    "secondary": "Republic Museum Ulus Ankara interior",
+    "atmosphere": "historic building Ulus Ankara architecture"
+  },
+  "Gordion Antik Kenti": {
+    "hero": "Gordion ancient city Midas Tumulus Polatli Ankara",
+    "secondary": "Gordion archaeological site Turkey ruins",
+    "atmosphere": "Phrygian ancient mound Anatolia sunset"
+  },
+  "Ahi Elvan Camii": {
+    "hero": "Ahi Elvan Mosque Ankara historic wooden columns",
+    "secondary": "historic mosque Kale Altindag Ankara",
+    "atmosphere": "old Ottoman mosque interior wood carving Turkey"
+  },
+  "Aslanhane Camii (Ahi Şerafettin Camii)": {
+    "hero": "Arslanhane Mosque Ankara UNESCO wooden pillars",
+    "secondary": "Aslanhane Camii mihrab tiles Ankara",
+    "atmosphere": "Seljuk wooden mosque interior Turkey"
+  },
+  "Cenab-ı Ahmet Paşa Camii": {
+    "hero": "Cenabi Ahmet Pasa Mosque Ankara Mimar Sinan",
+    "secondary": "Ottoman stone mosque courtyard Ankara",
+    "atmosphere": "historic mosque dome Turkey architecture"
+  },
+  "Pembe Köşk (İnönü Evi)": {
+    "hero": "Pembe Kosk Inonu House Cankaya Ankara",
+    "secondary": "historic Turkish mansion garden Ankara",
+    "atmosphere": "republic era museum house interior Turkey"
+  },
+  "Devlet Mezarlığı": {
+    "hero": "Turkish State Cemetery Ankara memorial park",
+    "secondary": "Devlet Mezarligi Ankara monument trees",
+    "atmosphere": "memorial park walkway Ankara"
+  },
+  "Ankara Üniversitesi Oyuncak Müzesi": {
+    "hero": "vintage wooden toys museum collection display",
+    "secondary": "antique tin toys nostalgia museum",
+    "atmosphere": "cozy toy museum gallery shelves"
+  },
+  "PTT Pul Müzesi": {
+    "hero": "PTT Stamp Museum Ulus Ankara architecture",
+    "secondary": "vintage postage stamps museum exhibition",
+    "atmosphere": "historic neoclassical museum hall Ankara"
+  },
+  "MTA Şehit Cuma Dağ Tabiat Tarihi Müzesi": {
+    "hero": "natural history museum dinosaur skeleton exhibition",
+    "secondary": "minerals fossils geology museum display",
+    "atmosphere": "science natural history gallery interior"
+  },
+  "ODTÜ Bilim ve Teknoloji Müzesi": {
+    "hero": "METU Science and Technology Museum Ankara aircraft",
+    "secondary": "interactive science museum exhibit technology",
+    "atmosphere": "university campus outdoor museum park"
+  },
+  "Meteoroloji Müzesi": {
+    "hero": "antique barometer weather instruments museum",
+    "secondary": "historic meteorology measurement tools display",
+    "atmosphere": "small science museum exhibition room"
+  },
+  "Ankara Vakıf Eserleri Müzesi": {
+    "hero": "Ankara Vakif Eserleri Museum historic carpets",
+    "secondary": "Ottoman calligraphy art museum Turkey",
+    "atmosphere": "historic stone museum facade Ulus Ankara"
+  },
+  "Türk Telekom Tarihi Müzesi": {
+    "hero": "vintage rotary telephone telegraph museum",
+    "secondary": "telecommunications history switchboard exhibit",
+    "atmosphere": "technology museum glass display"
+  },
+  "Gazi Üniversitesi Müzesi": {
+    "hero": "Gazi University Rectorate historic building Ankara",
+    "secondary": "Turkish fine arts painting sculpture gallery",
+    "atmosphere": "historic university museum corridor"
+  },
+  "Mogan Gölü ve Gölbaşı Mogan Parkı": {
+    "hero": "Lake Mogan Golbasi Ankara sunset pier",
+    "secondary": "Mogan Park lake promenade Ankara Turkey",
+    "atmosphere": "calm lake reeds golden hour sunset"
+  },
+  "Karagöl Tabiat Parkı": {
+    "hero": "Cubuk Karagol Nature Park Ankara forest lake",
+    "secondary": "autumn reflections crater lake pine trees Turkey",
+    "atmosphere": "peaceful mountain forest lake morning mist"
+  },
+  "Soğuksu Milli Parkı": {
+    "hero": "Soguksu National Park Kizilcahamam Ankara pine forest",
+    "secondary": "mountain viewpoint pine forest trail Turkey",
+    "atmosphere": "fresh forest national park morning light"
+  },
+  "Çamkoru Tabiat Parkı": {
+    "hero": "Camkoru Nature Park Camlidere Ankara pond forest",
+    "secondary": "pine forest pond reflection camping Turkey",
+    "atmosphere": "quiet evergreen woods lake trail"
+  },
+  "Nallıhan Kuş Cenneti": {
+    "hero": "Nallihan Bird Sanctuary Ankara colorful hills lake",
+    "secondary": "Nallihan Kus Cenneti wetlands Turkey birds",
+    "atmosphere": "layered colorful hills reflection water sunrise"
+  },
+  "Nallıhan Kız Tepesi (Nallıhan Tepeleri)": {
+    "hero": "Nallihan Kiz Tepesi colorful geological hills Turkey",
+    "secondary": "striped red yellow mountains Anatolia landscape",
+    "atmosphere": "rainbow hills golden hour photography Turkey"
+  },
+  "Kurtboğazı Barajı": {
+    "hero": "Kurtbogazi Dam lake pine trees Ankara",
+    "secondary": "reservoir lake forest picnic view Turkey",
+    "atmosphere": "blue dam water pine hills afternoon"
+  },
+  "Elmadağ Kayak Merkezi ve Yaylası": {
+    "hero": "Elmadag Ski Center snow mountain Ankara",
+    "secondary": "winter pine mountain landscape Turkey",
+    "atmosphere": "snowy highland panorama clear sky"
+  },
+  "Botanik Parkı": {
+    "hero": "Botanik Park Cankaya Ankara Atakule view",
+    "secondary": "city botanical garden walking path flowers",
+    "atmosphere": "romantic green park afternoon sunlight"
+  },
+  "Göksu Parkı": {
+    "hero": "Goksu Park Eryaman Ankara lake sunset",
+    "secondary": "urban lake park walkway bridge Turkey",
+    "atmosphere": "evening lights lake reflection park"
+  },
+  "Harikalar Diyarı": {
+    "hero": "Harikalar Diyari Park Sincan Ankara lake",
+    "secondary": "large city theme park pond walkways",
+    "atmosphere": "sunny family park green lawns"
+  },
+  "Esertepe Parkı": {
+    "hero": "Esertepe Park Kecioren Ankara green hills",
+    "secondary": "hillside city park walking trail Turkey",
+    "atmosphere": "evening city park sunset terrace"
+  },
+  "Altınpark": {
+    "hero": "Altinpark Ankara lake green trees",
+    "secondary": "large city park pond fountain Turkey",
+    "atmosphere": "peaceful urban park walking lane"
+  },
+  "50. Yıl Parkı": {
+    "hero": "50 Yil Park Cebeci Ankara city panorama sunset",
+    "secondary": "Ankara skyline view from hilltop park",
+    "atmosphere": "city lights twilight viewpoint terrace"
+  },
+  "Ahlatlıbel Atatürk Parkı": {
+    "hero": "Ahlatlibel Ataturk Park Ankara green lawn sunset",
+    "secondary": "picnic on grass sunset kites park",
+    "atmosphere": "golden hour park trees romantic view"
+  },
+  "Gökçek Parkı": {
+    "hero": "Kecioren city park walking path fountain Ankara",
+    "secondary": "neighborhood green park trees benches",
+    "atmosphere": "sunny city park path afternoon"
+  },
+  "Bahçelievler 7. Cadde": {
+    "hero": "Bahcelievler 7th Street Ankara vibrant cafes evening",
+    "secondary": "lively pedestrian cafe street Turkey evening",
+    "atmosphere": "cozy street cafes warm lights night"
+  },
+  "Çayyolu": {
+    "hero": "modern restaurant street outdoor dining evening Turkey",
+    "secondary": "specialty coffee shop cozy interior aesthetic",
+    "atmosphere": "upscale neighborhood evening cafe lights"
+  },
+  "İncek": {
+    "hero": "garden breakfast cafe outdoor terrace Turkey",
+    "secondary": "modern boutique cafe courtyard sunny morning",
+    "atmosphere": "relaxed brunch table trees sunlight"
+  },
+  "Aqua Vega Akvaryum": {
+    "hero": "underwater aquarium glass tunnel sharks blue light",
+    "secondary": "marine life tropical fish aquarium tank",
+    "atmosphere": "glowing blue aquarium tunnel silhouette"
+  },
+  "Gençlik Parkı Lunaparkı": {
+    "hero": "illuminated ferris wheel amusement park night lights",
+    "secondary": "lunapark roller coaster evening neon lights",
+    "atmosphere": "night carnival glowing lights city park"
+  },
+  "Nallıhan": {
+    "hero": "Nallihan Ankara historic Anatolian town hills",
+    "secondary": "traditional Turkish silk lace crafts bazaar",
+    "atmosphere": "quiet historic town square Anatolia"
+  },
+  "Kızılcahamam": {
+    "hero": "Kizilcahamam Ankara green mountains pine valley",
+    "secondary": "Turkish thermal spa town forest hills",
+    "atmosphere": "mountain town crisp morning air Anatolia"
+  },
+  "Çamlıdere": {
+    "hero": "Camlidere Ankara pine forest highlands village",
+    "secondary": "Anatolian highland town green mountains",
+    "atmosphere": "quiet forest town summer breeze Turkey"
+  },
+  "Ayaş": {
+    "hero": "Ayas Ankara historic Ottoman houses narrow street",
+    "secondary": "traditional wooden Anatolian houses Turkey",
+    "atmosphere": "peaceful historic Turkish town morning"
+  },
+  "Haymana": {
+    "hero": "Haymana Ankara thermal spa Anatolian steppe",
+    "secondary": "Sakarya battle memorial park hills Turkey",
+    "atmosphere": "warm thermal bath steam wellness"
+  },
+  "Şereflikoçhisar": {
+    "hero": "Sereflikochisar Ankara Anatolian steppe town",
+    "secondary": "Salt Lake horizon highway Central Anatolia",
+    "atmosphere": "wide golden steppe sunset Turkey"
+  },
+  "Tuz Gölü (Şereflikoçhisar)": {
+    "hero": "Lake Tuz Salt Lake Turkey sunset mirror reflection",
+    "secondary": "white salt flat walking sunset Anatolia",
+    "atmosphere": "pink orange sky reflection salt lake"
+  },
+  "İnözü Vadisi": {
+    "hero": "Inozu Valley Beypazari Ankara canyon cliffs",
+    "secondary": "rock caves green valley stream Anatolia",
+    "atmosphere": "dramatic canyon cliffs morning sun Turkey"
+  },
+  "Mahkemeağcin Köyü ve Yeraltı Şehri": {
+    "hero": "Mahkemeagcin cave village rock dwellings Kizilcahamam",
+    "secondary": "ancient rock cut cave church Anatolia Turkey",
+    "atmosphere": "volcanic tuff cliff caves valley"
+  },
+  "Kızılcahamam Peribacaları (Abacı Peribacaları)": {
+    "hero": "Abaci Fairy Chimneys Kizilcahamam Ankara rock formations",
+    "secondary": "volcanic fairy chimneys geopark Anatolia",
+    "atmosphere": "unique rock pillars sunny valley Turkey"
+  },
+  "Çamlıdere Aluçdağı Tabiat Parkı": {
+    "hero": "Alucdagi Nature Park Camlidere Ankara pine forest",
+    "secondary": "forest adventure park wooden trail Turkey",
+    "atmosphere": "tall pine trees sunlight mountain trail"
+  },
+  "Eğriova Tabiat Parkı": {
+    "hero": "Egriova Plateau Nature Park Beypazari Ankara lake",
+    "secondary": "highland forest pond reflection camping Turkey",
+    "atmosphere": "serene alpine lake pine forest mist"
+  },
+  "Beynam Ormanı": {
+    "hero": "Beynam Forest Bala Ankara pine trees trail",
+    "secondary": "black pine woodland walking path Anatolia",
+    "atmosphere": "sunbeams through pine forest peaceful"
+  },
+  "Kesikköprü Barajı": {
+    "hero": "Kesikkopru Dam Kizilirmak river lake Ankara",
+    "secondary": "calm river reservoir sunset hills Anatolia",
+    "atmosphere": "peaceful wide dam lake twilight view"
   }
 }

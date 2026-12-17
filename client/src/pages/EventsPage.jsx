@@ -1,295 +1,286 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Sidebar from '../components/Sidebar'
 import PlaceDetailPage from './PlaceDetailPage'
-import { readJSON, writeJSON, KEYS, scheduleUserSync } from '../lib/storage'
-import { buildGoogleMapsPlaceUrl, openInGoogleMaps } from '../lib/maps'
+import { getFavEventIds, toggleFavEvent } from '../lib/storage'
+import { buildPlaceMapsUrl, openInGoogleMaps } from '../lib/maps'
 
-const EVENT_CATS = [
-  { key: 'all', label: 'Tümü' },
-  { key: 'concert', label: '🎵 Konser' },
-  { key: 'festival', label: '🎉 Festival' },
-  { key: 'workshop', label: '🎨 Workshop' },
-  { key: 'exhibition', label: '🖼️ Sergi' },
-  { key: 'performance', label: '🎭 Tiyatro & Gösteri' },
-  { key: 'comedy', label: '😄 Stand-up' },
-  { key: 'sports', label: '🏃 Spor' },
-  { key: 'cinema', label: '🎬 Sinema' },
+const EVENT_CATEGORIES = [
+  { key: 'all',         label: 'Tümü',     emoji: '✨' },
+  { key: 'concert',     label: 'Konser',   emoji: '🎤' },
+  { key: 'festival',    label: 'Festival', emoji: '🎉' },
+  { key: 'workshop',    label: 'Workshop', emoji: '🎨' },
+  { key: 'exhibition',  label: 'Sergi',    emoji: '🖼️' },
+  { key: 'performance', label: 'Tiyatro',  emoji: '🎭' },
+  { key: 'comedy',      label: 'Stand-up', emoji: '😄' },
+  { key: 'sports',      label: 'Spor',     emoji: '🏃' },
+  { key: 'cinema',      label: 'Sinema',   emoji: '🎬' },
 ]
 
-export default function EventsPage({ onNavigate, onQuickRoute }) {
+export default function EventsPage({ onNavigate }) {
   const [cities, setCities] = useState([])
-  const [cityId, setCityId] = useState('all')
+  const [events, setEvents] = useState([])
+  const [archivedCount, setArchivedCount] = useState(0)
+  const [loading, setLoading] = useState(true)
+
+  const [cityId, setCityId] = useState('')
   const [category, setCategory] = useState('all')
-  const [freeOnly, setFreeOnly] = useState(false)
-  const [weekendOnly, setWeekendOnly] = useState(false)
-  const [includePast, setIncludePast] = useState(false)
   const [query, setQuery] = useState('')
+  const [freeOnly, setFreeOnly] = useState(false)
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
+  const [includePast, setIncludePast] = useState(false)
 
-  const [events, setEvents] = useState([])
-  const [meta, setMeta] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [selectedEvent, setSelectedEvent] = useState(null)
-
-  const [favEventIds, setFavEventIds] = useState(() => new Set(readJSON(KEYS.FAV_EVENTS, [])))
+  const [favEventIds, setFavEventIds] = useState(() => new Set(getFavEventIds()))
+  const [detailEvent, setDetailEvent] = useState(null)
 
   useEffect(() => {
-    fetch('/api/places/cities?includeTours=0')
-      .then((r) => (r.ok ? r.json() : []))
-      .then((list) => setCities(Array.isArray(list) ? list : []))
+    fetch('/api/places/cities')
+      .then(r => r.ok ? r.json() : [])
+      .then(list => setCities((Array.isArray(list) ? list : []).filter(c => !c.isTour)))
       .catch(() => {})
   }, [])
 
-  const loadEvents = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const params = new URLSearchParams()
-      if (cityId !== 'all') params.set('cityId', cityId)
-      if (category !== 'all') params.set('category', category)
-      if (freeOnly) params.set('free', '1')
-      if (weekendOnly) params.set('weekend', '1')
-      if (includePast) params.set('includePast', '1')
-      if (query.trim()) params.set('q', query.trim())
-      if (fromDate) params.set('from', fromDate)
-      if (toDate) params.set('to', toDate)
-
-      const res = await fetch(`/api/events?${params.toString()}`)
-      if (!res.ok) throw new Error('Etkinlikler yüklenemedi')
-      const data = await res.json()
-      setEvents(Array.isArray(data.events) ? data.events : [])
-      setMeta(data.meta || null)
-    } catch {
-      setError('Etkinlik verileri alınamadı.')
-    } finally {
-      setLoading(false)
-    }
-  }, [cityId, category, freeOnly, weekendOnly, includePast, query, fromDate, toDate])
-
   useEffect(() => {
-    const t = setTimeout(loadEvents, 180)
-    return () => clearTimeout(t)
-  }, [loadEvents])
+    const ctrl = new AbortController()
+    setLoading(true)
+    const params = new URLSearchParams()
+    if (category !== 'all') params.set('category', category)
+    if (freeOnly) params.set('free', '1')
+    if (fromDate) params.set('from', `${fromDate}T00:00:00`)
+    if (toDate) params.set('to', `${toDate}T23:59:59`)
+    if (query.trim()) params.set('q', query.trim())
+    if (includePast) params.set('includePast', '1')
 
-  const toggleFav = (id) => {
-    setFavEventIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      writeJSON(KEYS.FAV_EVENTS, [...next])
-      scheduleUserSync()
-      return next
-    })
+    const endpoint = cityId ? `/api/events/${cityId}?${params.toString()}` : `/api/events?${params.toString()}`
+    fetch(endpoint, { signal: ctrl.signal })
+      .then(r => r.ok ? r.json() : { events: [], archivedCount: 0 })
+      .then(data => {
+        setEvents(Array.isArray(data?.events) ? data.events : [])
+        setArchivedCount(data?.archivedCount || 0)
+        setLoading(false)
+      })
+      .catch((err) => {
+        if (err.name !== 'AbortError') setLoading(false)
+      })
+
+    return () => ctrl.abort()
+  }, [cityId, category, freeOnly, fromDate, toDate, query, includePast])
+
+  const handleToggleFav = (id) => {
+    setFavEventIds(new Set(toggleFavEvent(id)))
   }
 
-  const cityNameById = (id) => cities.find((c) => c.id === id)?.name || id
+  const sortedCities = useMemo(
+    () => [...cities].sort((a, b) => (b.totalEventCount || 0) - (a.totalEventCount || 0) || a.name.localeCompare(b.name, 'tr')),
+    [cities]
+  )
 
   return (
     <div className="h-full flex bg-[#0a0617] text-white overflow-hidden">
-      <Sidebar active="events" onNavigate={onNavigate} eventCount={meta?.activeTotal || 0} />
+      <Sidebar active="events" onNavigate={onNavigate} eventCount={events.length} />
 
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-        {/* BAŞLIK & FİLTRELER */}
+        {/* Header & Filters */}
         <div className="flex-shrink-0 px-4 lg:px-6 pt-5 pb-3 border-b border-white/[0.06] space-y-3">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <h1 className="text-[22px] font-bold tracking-tight">Şehir Etkinlikleri & Aktiviteler</h1>
-              <p className="text-[12px] text-white/55 mt-0.5">
-                {meta
-                  ? `${meta.activeTotal} aktif · ${meta.expiredTotal} süresi dolmuş arşiv kaydı`
-                  : 'Konser, festival, atölye ve sergi takvimi'}
+              <h1 className="text-xl font-bold tracking-tight">Şehir İçi Etkinlikler</h1>
+              <p className="text-xs text-white/55 mt-0.5">
+                {includePast
+                  ? `Aktif + geçmiş arşiv etkinlikleri listeleniyor (${events.length})`
+                  : `${events.length} aktif yaklaşan etkinlik · Geçmiş etkinlikler otomatik gizlenir`}
               </p>
             </div>
-            <label className="flex items-center gap-2 text-[11.5px] text-white/70 bg-white/[0.04] border border-white/10 px-3 py-1.5 rounded-xl cursor-pointer">
-              <input
-                type="checkbox"
-                checked={includePast}
-                onChange={(e) => setIncludePast(e.target.checked)}
-                className="accent-purple-500"
-              />
-              Geçmiş arşivi göster
-            </label>
+            <div className="flex items-center gap-2">
+              {archivedCount > 0 && (
+                <button
+                  onClick={() => setIncludePast(v => !v)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                    includePast
+                      ? 'bg-amber-500/20 border-amber-400/40 text-amber-200'
+                      : 'bg-white/[0.05] border-white/10 text-white/70 hover:text-white'
+                  }`}
+                >
+                  {includePast ? 'Arşiv Açık' : `Geçmiş Arşiv (${archivedCount})`}
+                </button>
+              )}
+              <button
+                onClick={() => onNavigate?.('admin')}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-500/20 border border-purple-400/35 text-purple-200 hover:bg-purple-500/30 transition"
+              >
+                + Etkinlik Ekle
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          {/* Search + City + Dates */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Etkinlik veya mekan ara..."
-              className="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-[12.5px] text-white placeholder-white/40 outline-none focus:border-purple-400/50"
+              placeholder="Etkinlik, sanatçı veya mekan ara..."
+              className="lg:col-span-2 px-3.5 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-xs text-white placeholder-white/40 outline-none focus:border-purple-400"
             />
             <select
               value={cityId}
               onChange={(e) => setCityId(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-white/[0.06] border border-white/10 text-[12px] text-white outline-none"
+              className="px-3 py-2 rounded-xl bg-[#131026] border border-white/10 text-xs text-white outline-none"
             >
-              <option value="all" className="bg-[#0b1020]">Tüm Şehirler</option>
-              {cities.map((c) => (
-                <option key={c.id} value={c.id} className="bg-[#0b1020]">
-                  {c.name} {c.activeEventCount > 0 ? `(${c.activeEventCount})` : ''}
+              <option value="">Tüm Şehirler</option>
+              {sortedCities.map(c => (
+                <option key={c.id} value={c.id}>
+                  {c.name} {c.totalEventCount > 0 ? `(${c.totalEventCount})` : ''}
                 </option>
               ))}
             </select>
-            <button
-              onClick={() => setWeekendOnly((v) => !v)}
-              className={`px-3 py-2 rounded-xl text-[12px] font-semibold border transition ${
-                weekendOnly ? 'bg-purple-500/25 border-purple-400/50 text-white' : 'bg-white/[0.05] border-white/10 text-white/70'
-              }`}
-            >
-              Hafta Sonu
-            </button>
-            <button
-              onClick={() => setFreeOnly((v) => !v)}
-              className={`px-3 py-2 rounded-xl text-[12px] font-semibold border transition ${
-                freeOnly ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200' : 'bg-white/[0.05] border-white/10 text-white/70'
-              }`}
-            >
-              Ücretsiz
-            </button>
             <input
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="px-2.5 py-1.5 rounded-xl bg-white/[0.06] border border-white/10 text-[11.5px] text-white outline-none"
+              aria-label="Başlangıç tarihi"
+              className="px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-xs text-white outline-none"
             />
-            <input
-              type="date"
-              value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              className="px-2.5 py-1.5 rounded-xl bg-white/[0.06] border border-white/10 text-[11.5px] text-white outline-none"
-            />
+            <div className="flex gap-2">
+              <input
+                type="date"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+                aria-label="Bitiş tarihi"
+                className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-xs text-white outline-none"
+              />
+              <button
+                onClick={() => setFreeOnly(v => !v)}
+                className={`px-3 py-2 rounded-xl text-xs font-semibold border transition flex-shrink-0 ${
+                  freeOnly ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-white/[0.05] border-white/10 text-white/70'
+                }`}
+              >
+                Ücretsiz
+              </button>
+            </div>
           </div>
 
+          {/* Categories */}
           <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
-            {EVENT_CATS.map((c) => (
+            {EVENT_CATEGORIES.map(c => (
               <button
                 key={c.key}
                 onClick={() => setCategory(c.key)}
-                className={`flex-shrink-0 px-3 py-1 rounded-full text-[11.5px] font-semibold border transition ${
+                className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
                   category === c.key
-                    ? 'bg-pink-500/25 border-pink-400/60 text-white'
-                    : 'bg-white/[0.04] border-white/10 text-white/65 hover:text-white'
+                    ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white border-transparent'
+                    : 'bg-white/[0.04] text-white/70 border-white/10 hover:text-white'
                 }`}
               >
-                {c.label}
+                {c.emoji} {c.label}
               </button>
             ))}
           </div>
         </div>
 
-        {/* LİSTE */}
-        <div className="flex-1 overflow-y-auto px-4 lg:px-6 py-4">
-          {error && (
-            <div className="mb-4 p-3.5 rounded-2xl bg-red-500/10 border border-red-400/30 text-red-200 text-xs flex justify-between items-center">
-              <span>{error}</span>
-              <button onClick={loadEvents} className="px-3 py-1 rounded-lg bg-red-500/25 text-white font-semibold">Tekrar Dene</button>
+        {/* Event List */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 lg:px-6 py-5">
+          {loading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[1, 2, 3, 4, 5, 6].map(i => <div key={i} className="h-56 rounded-2xl bg-white/[0.04] animate-pulse" />)}
             </div>
-          )}
-
-          {!loading && events.length === 0 && !includePast && meta?.expiredTotal > 0 && (
-            <div className="p-6 rounded-2xl bg-amber-500/10 border border-amber-400/25 text-center space-y-2.5 max-w-lg mx-auto my-8">
-              <div className="text-3xl">🗓️</div>
-              <h3 className="text-[15px] font-bold text-white">Aktif güncel etkinlik kaydı bulunmuyor</h3>
-              <p className="text-[12px] text-white/70 leading-relaxed">
-                Katalogdaki {meta.expiredTotal} etkinliğin tarihi geçtiği için aktif listeden otomatik çıkarıldı.
-                Yönetim panelinden yeni güncel etkinlikler ekleyebilir veya geçmiş arşivi inceleyebilirsin.
+          ) : events.length === 0 ? (
+            <div className="max-w-lg mx-auto my-12 rounded-3xl p-6 bg-white/[0.03] border border-white/10 text-center">
+              <div className="text-4xl mb-3">🎟️</div>
+              <h2 className="text-base font-bold text-white">Aktif etkinlik bulunamadı</h2>
+              <p className="text-xs text-white/60 mt-2 leading-relaxed">
+                Süresi dolan etkinlikler aktif listeden otomatik çıkarılır.
+                {archivedCount > 0 && ` Sistemde ${archivedCount} geçmiş etkinlik arşiv kaydı bulunuyor.`}
               </p>
-              <div className="flex justify-center gap-2 pt-1">
-                <button
-                  onClick={() => setIncludePast(true)}
-                  className="px-4 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold text-white hover:bg-white/15"
-                >
-                  Geçmiş Arşivi İncele ({meta.expiredTotal})
-                </button>
+              <div className="flex justify-center gap-2.5 mt-4 flex-wrap">
+                {archivedCount > 0 && !includePast && (
+                  <button
+                    onClick={() => setIncludePast(true)}
+                    className="px-4 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold text-white"
+                  >
+                    Arşivdeki Etkinlikleri İncele
+                  </button>
+                )}
                 <button
                   onClick={() => onNavigate?.('admin')}
                   className="px-4 py-2 rounded-xl bg-purple-500 text-xs font-semibold text-white"
                 >
-                  Yönetim Panelinden Ekle
+                  + Güncel Etkinlik Ekle
                 </button>
               </div>
             </div>
-          )}
-
-          {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="skeleton h-[230px] rounded-2xl" />)}
-            </div>
-          ) : events.length === 0 ? (
-            <div className="py-16 text-center text-white/55 text-sm">
-              Seçili filtrelere uygun etkinlik bulunamadı.
-            </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {events.map((ev) => {
+              {events.map(ev => {
                 const isFav = favEventIds.has(ev.id)
                 const startDate = new Date(ev.startsAt)
+                const dateStr = startDate.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })
+                const timeStr = startDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
                 return (
                   <div
                     key={ev.id}
-                    onClick={() => setSelectedEvent({ ...ev, cityName: cityNameById(ev.cityId) })}
-                    className="group rounded-2xl overflow-hidden border border-white/10 bg-white/[0.04] hover:border-purple-400/45 transition cursor-pointer flex flex-col"
+                    className="rounded-2xl overflow-hidden bg-white/[0.04] border border-white/10 hover:border-purple-400/40 transition flex flex-col"
                   >
-                    <div className="relative h-40 bg-white/[0.05] overflow-hidden">
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setDetailEvent(ev)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') setDetailEvent(ev) }}
+                      className="relative h-40 bg-white/[0.05] cursor-pointer"
+                    >
                       {ev.image && (
                         <img
                           src={ev.image}
                           alt={ev.name}
                           loading="lazy"
-                          className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                          className="w-full h-full object-cover"
                           onError={(e) => { e.target.style.display = 'none' }}
                         />
                       )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
-                      <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-600/90 text-white">
-                          {startDate.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })} · {String(startDate.getHours()).padStart(2, '0')}:{String(startDate.getMinutes()).padStart(2, '0')}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                      <div className="absolute top-2.5 left-2.5 flex gap-1.5">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-600/85 text-white">
+                          {ev.cityName}
                         </span>
-                        {ev.isExpired && (
-                          <span className="px-2 py-0.5 rounded-md text-[9.5px] font-bold bg-red-500/80 text-white">
+                        {ev.isPast && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/80 text-black">
                             Süresi Doldu
                           </span>
                         )}
                       </div>
                       <button
-                        onClick={(e) => { e.stopPropagation(); toggleFav(ev.id) }}
-                        className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md border transition ${
-                          isFav ? 'bg-pink-500/45 border-pink-300 text-white' : 'bg-black/45 border-white/20 text-white/80'
-                        }`}
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); handleToggleFav(ev.id) }}
                         aria-label="Katılmak istiyorum"
+                        className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/55 backdrop-blur-md flex items-center justify-center text-xs"
                       >
-                        {isFav ? '♥' : '♡'}
+                        {isFav ? '❤️' : '🤍'}
                       </button>
-                      <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between">
-                        <span className="text-[11px] font-semibold text-purple-200">{cityNameById(ev.cityId)}</span>
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-black/55 text-emerald-300">
-                          {ev.price?.isFree ? 'Ücretsiz' : ev.price?.from ? `${ev.price.from} TL` : 'Bilgi yok'}
+                      <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px]">
+                        <span className="font-bold text-white">📅 {dateStr} · {timeStr}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-black/65 text-emerald-300 font-bold">
+                          {ev.price?.isFree ? 'Ücretsiz' : `${ev.price?.from} TL`}
                         </span>
                       </div>
                     </div>
 
                     <div className="p-3.5 flex-1 flex flex-col">
-                      <h3 className="text-[15px] font-bold text-white leading-snug line-clamp-2">{ev.name}</h3>
-                      {ev.venueName && (
-                        <p className="text-[11.5px] text-white/60 mt-1 truncate">📍 {ev.venueName}</p>
-                      )}
-                      <div className="flex items-center justify-between gap-2 mt-auto pt-3 border-t border-white/[0.06]">
-                        <span className={`text-[9.5px] px-2 py-0.5 rounded-full border ${
-                          ev.verificationStatus === 'verified'
-                            ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
-                            : 'bg-amber-500/15 border-amber-400/30 text-amber-200'
-                        }`}>
-                          {ev.verificationStatus === 'verified' ? '✓ Doğrulandı' : 'Kaynak doğrulanmadı'}
+                      <h3
+                        onClick={() => setDetailEvent(ev)}
+                        className="font-bold text-[14.5px] text-white cursor-pointer hover:text-purple-200 line-clamp-1"
+                      >
+                        {ev.name}
+                      </h3>
+                      <p className="text-[11px] text-white/55 mt-0.5 truncate">📍 {ev.venueName || ev.venueAddress}</p>
+                      <p className="text-[11px] text-white/60 mt-1.5 line-clamp-2 flex-1">{ev.description}</p>
+
+                      <div className="flex items-center justify-between text-[10px] text-white/45 mt-2.5 pt-2 border-t border-white/[0.06]">
+                        <span>
+                          {ev.verificationStatus === 'verified' ? `✓ ${ev.source}` : '⏳ Kaynak doğrulanmadı'}
                         </span>
                         <button
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            openInGoogleMaps(ev.googleMapsUrl || buildGoogleMapsPlaceUrl(ev.lat, ev.lng, ev.venueName || ev.name))
-                          }}
-                          className="text-[11px] font-semibold text-purple-300 hover:text-purple-100"
+                          onClick={() => openInGoogleMaps(buildPlaceMapsUrl(ev))}
+                          className="text-purple-300 font-semibold hover:underline"
                         >
                           Haritada Gör →
                         </button>
@@ -303,15 +294,11 @@ export default function EventsPage({ onNavigate, onQuickRoute }) {
         </div>
       </div>
 
-      {selectedEvent && (
+      {detailEvent && (
         <PlaceDetailPage
-          place={selectedEvent}
-          cityName={selectedEvent.cityName || ''}
-          onBack={() => setSelectedEvent(null)}
-          onAddToRoute={(ev) => {
-            const matchedCity = cities.find((c) => c.id === ev.cityId) || { id: ev.cityId, name: cityNameById(ev.cityId) }
-            onQuickRoute?.(matchedCity, [ev])
-          }}
+          place={detailEvent}
+          cityName={detailEvent.cityName}
+          onBack={() => setDetailEvent(null)}
         />
       )}
     </div>

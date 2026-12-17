@@ -1,44 +1,53 @@
-// Resmi Google Maps URL üreticisi (Mobil uygulama + Web tarayıcı uyumlu)
+/**
+ * Cross-platform Google Maps Directions & Place URL utilities.
+ * Uses official Google Maps URLs (api=1):
+ *  - Automatically launches Google Maps mobile app on iOS/Android when installed
+ *  - Seamlessly falls back to Google Maps web when app is unavailable or on desktop
+ */
 
-export function buildGoogleMapsPlaceUrl(lat, lng, name = '') {
-  if (typeof lat === 'number' && typeof lng === 'number') {
-    return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
+export function buildPlaceMapsUrl(place) {
+  if (!place) return null
+  if (place.mapsUrl) return place.mapsUrl
+  if (typeof place.lat === 'number' && typeof place.lng === 'number') {
+    return `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`
   }
-  if (name) {
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`
+  if (place.name) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name)}`
   }
-  return 'https://www.google.com/maps'
+  return null
 }
 
-export function buildGoogleMapsDirectionsUrl(stops, mode = 'walking', startLocation = null) {
-  const validStops = (stops || []).filter(
-    (s) => typeof s.lat === 'number' && typeof s.lng === 'number'
-  )
-  if (validStops.length === 0) return null
-
+export function buildSingleDirectionUrl(lat, lng, mode = 'walking', origin = null) {
   const travelmode = mode === 'driving' ? 'driving' : 'walking'
-  const points = []
+  const params = new URLSearchParams({
+    api: '1',
+    destination: `${lat},${lng}`,
+    travelmode,
+  })
+  if (origin && typeof origin.lat === 'number' && typeof origin.lng === 'number') {
+    params.set('origin', `${origin.lat},${origin.lng}`)
+  }
+  return `https://www.google.com/maps/dir/?${params.toString()}`
+}
 
-  if (
-    startLocation &&
-    typeof startLocation.lat === 'number' &&
-    typeof startLocation.lng === 'number'
-  ) {
-    points.push(`${startLocation.lat},${startLocation.lng}`)
+export function buildMultiStopRouteUrl(stops, mode = 'walking', startPoint = null) {
+  if (!Array.isArray(stops) || stops.length === 0) return null
+  const travelmode = mode === 'driving' ? 'driving' : 'walking'
+  const coords = stops
+    .filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number')
+    .map((s) => `${s.lat},${s.lng}`)
+
+  if (coords.length === 0) return null
+  const hasStart = startPoint && typeof startPoint.lat === 'number' && typeof startPoint.lng === 'number'
+
+  if (!hasStart && coords.length === 1) {
+    return buildSingleDirectionUrl(stops[0].lat, stops[0].lng, mode)
   }
 
-  for (const s of validStops) {
-    points.push(`${s.lat},${s.lng}`)
-  }
-
-  if (points.length === 1) {
-    return `https://www.google.com/maps/dir/?api=1&destination=${points[0]}&travelmode=${travelmode}`
-  }
-
-  const origin = points[0]
-  const destination = points[points.length - 1]
-  // Google Maps resmi API URL'si en fazla 9 ara durak (waypoints) destekler
-  const waypoints = points.slice(1, -1).slice(0, 9)
+  const origin = hasStart ? `${startPoint.lat},${startPoint.lng}` : coords[0]
+  const destination = coords[coords.length - 1]
+  const midPoints = hasStart ? coords.slice(0, -1) : coords.slice(1, -1)
+  const waypoints = midPoints.slice(0, 9).join('|')
 
   const params = new URLSearchParams({
     api: '1',
@@ -46,9 +55,7 @@ export function buildGoogleMapsDirectionsUrl(stops, mode = 'walking', startLocat
     destination,
     travelmode,
   })
-  if (waypoints.length > 0) {
-    params.set('waypoints', waypoints.join('|'))
-  }
+  if (waypoints) params.set('waypoints', waypoints)
   return `https://www.google.com/maps/dir/?${params.toString()}`
 }
 

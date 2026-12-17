@@ -1,8 +1,12 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 
 const SWIPE_THRESHOLD = 100
-const VELOCITY_THRESHOLD = 0.6
+const VELOCITY_THRESHOLD = 0.55
 
+/**
+ * Unified Pointer Events swipe hook.
+ * Avoids double-firing touch+pointer listeners and passive preventDefault warnings.
+ */
 export default function useSwipe(onSwipeLeft, onSwipeRight) {
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   const [isDragging, setIsDragging] = useState(false)
@@ -10,14 +14,16 @@ export default function useSwipe(onSwipeLeft, onSwipeRight) {
   const startPos = useRef({ x: 0, y: 0, t: 0 })
   const offsetRef = useRef({ x: 0, y: 0 })
   const draggingRef = useRef(false)
+  const activePointerId = useRef(null)
 
   const setOffsetSafe = useCallback((next) => {
     offsetRef.current = next
     setOffset(next)
   }, [])
 
-  const handleStart = useCallback((x, y) => {
+  const handleStart = useCallback((x, y, pointerId) => {
     draggingRef.current = true
+    activePointerId.current = pointerId
     setIsDragging(true)
     startPos.current = { x, y, t: performance.now() }
   }, [])
@@ -30,6 +36,7 @@ export default function useSwipe(onSwipeLeft, onSwipeRight) {
   const handleEnd = useCallback((cancelled = false) => {
     if (!draggingRef.current) return
     draggingRef.current = false
+    activePointerId.current = null
     setIsDragging(false)
 
     const { x } = offsetRef.current
@@ -44,6 +51,7 @@ export default function useSwipe(onSwipeLeft, onSwipeRight) {
 
   useEffect(() => {
     const onKey = (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return
       if (e.key === 'ArrowRight') onSwipeRight?.()
       else if (e.key === 'ArrowLeft') onSwipeLeft?.()
     }
@@ -56,31 +64,29 @@ export default function useSwipe(onSwipeLeft, onSwipeRight) {
     return !!target.closest('button, a, input, select, textarea, [role="button"]')
   }
 
-  const onTouchStart = useCallback((e) => {
+  const onPointerDown = useCallback((e) => {
+    if (e.button && e.button !== 0) return
     if (isInteractive(e.target)) return
-    const t = e.touches[0]
-    handleStart(t.clientX, t.clientY)
+    if (activePointerId.current !== null) return
+    try { e.currentTarget.setPointerCapture?.(e.pointerId) } catch {}
+    handleStart(e.clientX, e.clientY, e.pointerId)
   }, [handleStart])
 
-  const onTouchMove = useCallback((e) => {
-    if (!draggingRef.current) return
-    if (e.cancelable) e.preventDefault()
-    const t = e.touches[0]
-    handleMove(t.clientX, t.clientY)
+  const onPointerMove = useCallback((e) => {
+    if (activePointerId.current !== e.pointerId) return
+    handleMove(e.clientX, e.clientY)
   }, [handleMove])
 
-  const onTouchEnd = useCallback(() => handleEnd(false), [handleEnd])
-  const onTouchCancel = useCallback(() => handleEnd(true), [handleEnd])
+  const onPointerUp = useCallback((e) => {
+    if (activePointerId.current !== e.pointerId) return
+    try { e.currentTarget.releasePointerCapture?.(e.pointerId) } catch {}
+    handleEnd(false)
+  }, [handleEnd])
 
-  const onPointerDown = useCallback((e) => {
-    if (isInteractive(e.target)) return
-    e.currentTarget.setPointerCapture?.(e.pointerId)
-    handleStart(e.clientX, e.clientY)
-  }, [handleStart])
-
-  const onPointerMove = useCallback((e) => handleMove(e.clientX, e.clientY), [handleMove])
-  const onPointerUp = useCallback(() => handleEnd(false), [handleEnd])
-  const onPointerCancel = useCallback(() => handleEnd(true), [handleEnd])
+  const onPointerCancel = useCallback((e) => {
+    if (activePointerId.current !== e.pointerId) return
+    handleEnd(true)
+  }, [handleEnd])
 
   const rotation = offset.x * 0.08
   const opacity = Math.max(0.4, 1 - Math.abs(offset.x) / 400)
@@ -105,10 +111,6 @@ export default function useSwipe(onSwipeLeft, onSwipeRight) {
     offset,
     isDragging,
     handlers: {
-      onTouchStart,
-      onTouchMove,
-      onTouchEnd,
-      onTouchCancel,
       onPointerDown,
       onPointerMove,
       onPointerUp,

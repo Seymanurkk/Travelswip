@@ -116,7 +116,7 @@ function formatTRLong(date) {
   return date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' })
 }
 function diffDays(start, end) {
-  const ms = new Date(end).setHours(0, 0, 0, 0) - new Date(start).setHours(0, 0, 0, 0)
+  const ms = new Date(`${end}T00:00:00`).getTime() - new Date(`${start}T00:00:00`).getTime()
   return Math.round(ms / (1000 * 60 * 60 * 24)) + 1
 }
 
@@ -133,8 +133,8 @@ export default function DateRangeScreen({ city, onSelect, onBack, onNavigate }) 
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [activeField, setActiveField] = useState(null) // 'start' | 'end'
 
-  const startDate = new Date(start)
-  const endDate = new Date(end)
+  const startDate = new Date(`${start}T00:00:00`)
+  const endDate = new Date(`${end}T00:00:00`)
   const dayCount = useMemo(() => {
     if (!start || !end) return 0
     const n = diffDays(start, end)

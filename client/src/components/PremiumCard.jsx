@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
-import { FALLBACK_IMAGE } from '../lib/getPlaceImage'
 
 // Haversine — iki koordinat arası km
 function haversineKm(lat1, lng1, lat2, lng2) {
@@ -259,15 +258,10 @@ export default function PremiumCard({ place, cityName, allPlaces, cardStyle, swi
         {/* IMAGE — full bleed, dominant, with subtle Ken Burns */}
         <div className="absolute inset-0 overflow-hidden">
           <img
-            src={place.image || FALLBACK_IMAGE}
+            src={place.image}
             alt={place.name}
             className="absolute inset-0 w-full h-full object-cover pointer-events-none animate-ken-burns"
             draggable={false}
-            onError={(e) => {
-              if (e.currentTarget.src !== FALLBACK_IMAGE) {
-                e.currentTarget.src = FALLBACK_IMAGE
-              }
-            }}
           />
         </div>
 
@@ -301,20 +295,6 @@ export default function PremiumCard({ place, cityName, allPlaces, cardStyle, swi
         {/* TOP BADGES — sadece kalp (referansa uygun, temiz) + etkinlik tarih rozeti */}
         <div className="absolute top-4 left-4 right-4 flex justify-between items-start z-10">
           <div className="flex flex-col items-start gap-1.5">
-            {/* AI üretimi görsel ayrımı (yalnızca gerçek fotoğraf olmadığında görünür) */}
-            {place.isAiGenerated && (
-              <span
-                title="Bu görsel gerçek fotoğraf eksik olduğu için yapay zekâ ile temsili olarak üretilmiştir"
-                className="inline-flex items-center gap-1 text-white/90 text-[10px] font-semibold tracking-wide px-2.5 py-1 rounded-full backdrop-blur-md"
-                style={{
-                  background: 'rgba(15, 23, 42, 0.58)',
-                  border: '1px solid rgba(255, 255, 255, 0.22)',
-                }}
-              >
-                <span aria-hidden="true">✨</span>
-                AI Temsili Görsel
-              </span>
-            )}
             {/* Etkinlik tarih rozeti sola al */}
             {isEvent && eventDate && (
               <span
