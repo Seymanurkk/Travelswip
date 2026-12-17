@@ -9,5 +9,6 @@ dist/
 server/ai/.embeddings-cache.json
 server/data/image-generation-log.json
 server/data/users.json
+server/data/.backups/
 server/storage/generated-places/*.tmp
 

@@ -5,7 +5,7 @@ import Modal from '../components/Modal'
 import FilterPanel from '../components/FilterPanel'
 import useSwipe from '../hooks/useSwipe'
 import { enrichPlaces } from '../lib/enrichPlaces'
-import { addToLikedPool, toggleFavoritePlace, isPlaceFavorited } from '../lib/storage'
+import { useApp } from '../context/AppContext'
 
 const EXIT_MS = 340
 const HINT_KEY = 'travelswipe.hintSeen.v1'
@@ -78,6 +78,7 @@ function CardSkeleton() {
 }
 
 export default function SwipeView({ city, filters, setFilters, userInterests = [], mode = 'tour', onModeChange, tripDates = null, onComplete, onBack }) {
+  const { favPlaces, favEvents, toggleCollection, addToLikedPool } = useApp()
   const [places, setPlaces] = useState([])
   const [currentIndex, setCurrentIndex] = useState(0)
   const [likedPlaces, setLikedPlaces] = useState([])
@@ -85,14 +86,14 @@ export default function SwipeView({ city, filters, setFilters, userInterests = [
   const [showFilters, setShowFilters] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
-  const [retryCount, setRetryCount] = useState(0)
-  const [favTick, setFavTick] = useState(0)
   const [exitDir, setExitDir] = useState(null)
   const [showHint, setShowHint] = useState(false)
   const [toast, setToast] = useState(null)
   const [detailPlace, setDetailPlace] = useState(null) // PlaceDetailPage (info butonu için)
   const [kisacaOpen, setKisacaOpen] = useState(false)
   const [kisacaPlace, setKisacaPlace] = useState(null) // Modal popup (Kısaca butonu için)
+  const cardShownAtRef = useRef(Date.now())
+  const swipeEventsRef = useRef([])
 
   const onCompleteRef = useRef(onComplete)
   useEffect(() => { onCompleteRef.current = onComplete }, [onComplete])
@@ -197,7 +198,7 @@ export default function SwipeView({ city, filters, setFilters, userInterests = [
     }
 
     return () => ctrl.abort()
-  }, [city.id, filters.category, filters.maxPrice, interestKey, mode, tripDates?.start, tripDates?.end, retryCount])
+  }, [city.id, filters.category, filters.maxPrice, interestKey, mode, tripDates?.start, tripDates?.end])
 
   useEffect(() => {
     if (loading || places.length === 0) return
@@ -218,18 +219,27 @@ export default function SwipeView({ city, filters, setFilters, userInterests = [
   const isFinished = total > 0 && currentIndex >= total
   const canUndo = history.length > 0 && !isFinished && !exitDir
 
+  useEffect(() => {
+    cardShownAtRef.current = Date.now()
+  }, [currentIndex])
+
   const commitDecision = useCallback((liked) => {
+    const decisionMs = Math.max(200, Date.now() - (cardShownAtRef.current || Date.now()))
+    if (currentPlace) {
+      swipeEventsRef.current.push({
+        placeId: currentPlace.id,
+        action: liked ? 'like' : 'skip',
+        decisionMs,
+      })
+    }
     setHistory((h) => [...h, { index: currentIndex, liked }])
     if (liked && currentPlace) {
-      setLikedPlaces((prev) => {
-        const next = [...prev, currentPlace]
-        addToLikedPool([currentPlace], city.id)
-        return next
-      })
+      setLikedPlaces((prev) => [...prev, currentPlace])
+      if (!currentPlace.startsAt) addToLikedPool(currentPlace.id)
     }
     setCurrentIndex((i) => i + 1)
     setExitDir(null)
-  }, [currentIndex, currentPlace, city.id])
+  }, [currentIndex, currentPlace, addToLikedPool])
 
   const triggerExit = useCallback((dir) => {
     if (exitDir || !currentPlace) return
@@ -303,7 +313,7 @@ export default function SwipeView({ city, filters, setFilters, userInterests = [
             className="bg-dark-card border border-white/[0.08] text-white font-medium px-6 py-2.5 rounded-2xl tap-bounce">
             Geri Dön
           </button>
-          <button onClick={() => setRetryCount(c => c + 1)}
+          <button onClick={() => setError(false)}
             className="bg-primary text-white font-semibold px-6 py-2.5 rounded-2xl shadow-floating tap-bounce">
             Tekrar Dene
           </button>
@@ -568,7 +578,7 @@ export default function SwipeView({ city, filters, setFilters, userInterests = [
             disabled={!canUndo}
             aria-label="Geri al — önceki karta dön"
             title="Önceki karta dön"
-            className="w-[48px] h-[48px] rounded-full flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed active:scale-90 hover:scale-105 transition-transform"
+            className="w-[52px] h-[52px] rounded-full flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed active:scale-90 hover:scale-105 transition-transform"
             style={{
               background: canUndo
                 ? 'linear-gradient(180deg, #FBBF24 0%, #D97706 100%)'
@@ -581,29 +591,6 @@ export default function SwipeView({ city, filters, setFilters, userInterests = [
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 7v6h6" />
               <path d="M3 13a9 9 0 1 0 3-7.7L3 8" />
-            </svg>
-          </button>
-
-          {/* FAVORİ (SONRA İNCELE) — mor/pembe yer imi */}
-          <button
-            onClick={() => {
-              if (!currentPlace) return
-              toggleFavoritePlace({ ...currentPlace, cityName: city.name })
-              setFavTick((v) => v + 1)
-              setToast(isPlaceFavorited(currentPlace.id) ? 'Favorilere kaydedildi ♥' : 'Favorilerden çıkarıldı')
-            }}
-            aria-label="Favorilere ekle"
-            title="Daha sonra incelemek için favorilere ekle"
-            className="w-[48px] h-[48px] rounded-full flex items-center justify-center active:scale-90 hover:scale-105 transition-transform"
-            style={{
-              background: (favTick >= 0 && currentPlace && isPlaceFavorited(currentPlace.id))
-                ? 'linear-gradient(180deg, #EC4899 0%, #BE185D 100%)'
-                : 'linear-gradient(180deg, #7C3AED 0%, #5B21B6 100%)',
-              boxShadow: '0 0 0 3px rgba(168,85,247,0.18), 0 10px 22px -6px rgba(168,85,247,0.50)',
-            }}
-          >
-            <svg className="w-5 h-5" fill={(currentPlace && isPlaceFavorited(currentPlace.id)) ? 'white' : 'none'} viewBox="0 0 24 24" stroke="white" strokeWidth={2.2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
             </svg>
           </button>
 
@@ -621,6 +608,30 @@ export default function SwipeView({ city, filters, setFilters, userInterests = [
           >
             <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
               <path d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+
+          {/* FAVORİ — sonra incelemek için kaydet */}
+          <button
+            onClick={() => {
+              if (!currentPlace) return
+              const isEv = !!currentPlace.startsAt
+              toggleCollection(isEv ? 'event' : 'place', currentPlace.id)
+              setToast('Favoriler güncellendi')
+            }}
+            disabled={!!exitDir}
+            aria-label="Favorilere ekle"
+            title="Daha sonra incelemek için favorilere ekle"
+            className="w-[52px] h-[52px] rounded-full flex items-center justify-center disabled:opacity-30 active:scale-90 hover:scale-105 transition-transform"
+            style={{
+              background: (currentPlace?.startsAt ? favEvents : favPlaces).some(id => String(id) === String(currentPlace?.id))
+                ? 'linear-gradient(180deg, #EC4899 0%, #BE185D 100%)'
+                : 'linear-gradient(180deg, #6B21A8 0%, #4C1D95 100%)',
+              boxShadow: '0 0 0 3px rgba(236,72,153,0.18), 0 10px 22px -6px rgba(236,72,153,0.45)',
+            }}
+          >
+            <svg className="w-5 h-5" fill={(currentPlace?.startsAt ? favEvents : favPlaces).some(id => String(id) === String(currentPlace?.id)) ? 'white' : 'none'} viewBox="0 0 24 24" stroke="white" strokeWidth={2.4}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z" />
             </svg>
           </button>
 

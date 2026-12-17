@@ -1,36 +1,32 @@
 import { useState } from 'react'
+import { useApp } from './context/AppContext'
 import SplashScreen from './pages/SplashScreen'
-import OnboardingCarousel from './pages/OnboardingCarousel'
-import WelcomeScreen from './pages/WelcomeScreen'
+import IntentScreen from './pages/IntentScreen'
 import CitySelector from './pages/CitySelector'
 import SwipeView from './pages/SwipeView'
 import RouteView from './pages/RouteView'
 import DiscoverPage from './pages/DiscoverPage'
 import CityDetailPage from './pages/CityDetailPage'
 import ProfilePage from './pages/ProfilePage'
-import IntentScreen from './pages/IntentScreen'
 import DateRangeScreen from './pages/DateRangeScreen'
-import SearchPage from './pages/SearchPage'
 import EventsPage from './pages/EventsPage'
+import SearchPage from './pages/SearchPage'
 import SavedRoutesPage from './pages/SavedRoutesPage'
-import FavoritesPage from './pages/FavoritesPage'
-import AdminPanelPage from './pages/AdminPanelPage'
+import AdminPage from './pages/AdminPage'
+import PlaceDetailPage from './pages/PlaceDetailPage'
 import BottomNav from './components/BottomNav'
 
 const SCREENS = {
   SPLASH: 'splash',
-  ONBOARDING: 'onboarding',
   INTENT: 'intent',
-  WELCOME: 'welcome',
   DISCOVER: 'discover',
+  CITIES: 'cities',
+  CITY_DETAIL: 'cityDetail',
   SEARCH: 'search',
-  ROUTES: 'routes',
   EVENTS: 'events',
-  FAVORITES: 'favorites',
+  ROUTES: 'routes',
   PROFILE: 'profile',
   ADMIN: 'admin',
-  CITY: 'city',
-  CITY_DETAIL: 'cityDetail',
   DATES: 'dates',
   SWIPE: 'swipe',
   ROUTE: 'route',
@@ -43,24 +39,21 @@ function isOnboarded() {
 }
 
 export default function App() {
+  const { cities, hobbies } = useApp()
+
   const [screen, setScreen] = useState(isOnboarded() ? SCREENS.DISCOVER : SCREENS.SPLASH)
   const [navTab, setNavTab] = useState('discover')
   const [selectedCity, setSelectedCity] = useState(null)
   const [likedPlaces, setLikedPlaces] = useState([])
-  const [activeSavedRoute, setActiveSavedRoute] = useState(null)
-  const [searchInit, setSearchInit] = useState({ query: '', category: 'all', cityId: 'all' })
-  const [userInterests, setUserInterests] = useState(() => {
-    try {
-      const p = JSON.parse(localStorage.getItem('tswipe.profile') || '{}')
-      return Array.isArray(p.hobbies) ? p.hobbies : []
-    } catch { return [] }
-  })
+  const [openedSavedRoute, setOpenedSavedRoute] = useState(null)
+  const [detailOverlay, setDetailOverlay] = useState(null) // { place, cityName }
+  const [searchParams, setSearchParams] = useState({})
   const [mode, setMode] = useState('tour')
   const [tripDates, setTripDates] = useState(null)
   const [filters, setFilters] = useState({
     category: 'all',
-    maxPrice: 2,
-    maxHours: 8,
+    maxPrice: 3,
+    maxHours: 9,
     startTime: '09:00',
   })
 
@@ -84,7 +77,6 @@ export default function App() {
     markOnboarded()
     if (selectedCity) {
       setLikedPlaces([])
-      setActiveSavedRoute(null)
       setScreen(SCREENS.DATES)
     } else {
       setScreen(SCREENS.DISCOVER)
@@ -95,147 +87,121 @@ export default function App() {
   const handleDatesSelect = (range) => {
     setTripDates(range)
     setLikedPlaces([])
-    setActiveSavedRoute(null)
+    setOpenedSavedRoute(null)
     setScreen(SCREENS.SWIPE)
-  }
-
-  const handleOnboardingComplete = () => setScreen(SCREENS.WELCOME)
-  const handleOnboardingSkip = () => {
-    markOnboarded()
-    setScreen(SCREENS.DISCOVER)
-    setNavTab('discover')
-  }
-
-  const handleWelcomeComplete = (interests) => {
-    setUserInterests(interests)
-    try {
-      const cur = JSON.parse(localStorage.getItem('tswipe.profile') || '{}')
-      localStorage.setItem('tswipe.profile', JSON.stringify({ ...cur, hobbies: interests }))
-    } catch {}
-    markOnboarded()
-    setScreen(SCREENS.DISCOVER)
-    setNavTab('discover')
   }
 
   const handleCitySelect = (city) => {
     setSelectedCity(city)
     setLikedPlaces([])
-    setActiveSavedRoute(null)
+    setOpenedSavedRoute(null)
     setScreen(SCREENS.CITY_DETAIL)
   }
 
   const handleCreateRoute = () => {
     if (!selectedCity) return
     setLikedPlaces([])
-    setActiveSavedRoute(null)
+    setOpenedSavedRoute(null)
     setScreen(SCREENS.DATES)
+  }
+
+  const handleBuildRouteWithPlaces = (city, placesList) => {
+    setSelectedCity(city)
+    setLikedPlaces(placesList)
+    setOpenedSavedRoute(null)
+    setTripDates(null)
+    setScreen(SCREENS.ROUTE)
+  }
+
+  const handleOpenFeaturedRoute = (featured) => {
+    const cityObj = cities.find(c => c.id === featured.cityId) || { id: featured.cityId, name: featured.cityName }
+    setSelectedCity(cityObj)
+    setLikedPlaces(featured.places || [])
+    setOpenedSavedRoute(null)
+    setTripDates(null)
+    setScreen(SCREENS.ROUTE)
+  }
+
+  const handleOpenSavedRoute = (savedRt) => {
+    const cityObj = cities.find(c => c.id === savedRt.cityId) || { id: savedRt.cityId, name: savedRt.cityName }
+    setSelectedCity(cityObj)
+    setLikedPlaces([])
+    setOpenedSavedRoute(savedRt)
+    setScreen(SCREENS.ROUTE)
   }
 
   const handleSwipeComplete = (liked) => {
     setLikedPlaces(liked)
-    setActiveSavedRoute(null)
+    setOpenedSavedRoute(null)
     setScreen(SCREENS.ROUTE)
   }
 
-  // Hazır rota / Favori / Havuz üzerinden tek tıkla rota aç
-  const handleQuickRoute = (cityObj, placesList) => {
-    setSelectedCity(cityObj)
-    setLikedPlaces(placesList)
-    setActiveSavedRoute(null)
-    setTripDates(null)
-    setMode('tour')
-    setScreen(SCREENS.ROUTE)
+  const handleNavigate = (key) => {
+    markOnboarded()
+    setOpenedSavedRoute(null)
+    if (key === 'fab') {
+      setNavTab('cities')
+      setScreen(SCREENS.CITIES)
+      return
+    }
+    setNavTab(key)
+    const map = {
+      discover: SCREENS.DISCOVER,
+      cities:   SCREENS.CITIES,
+      search:   SCREENS.SEARCH,
+      events:   SCREENS.EVENTS,
+      routes:   SCREENS.ROUTES,
+      profile:  SCREENS.PROFILE,
+      admin:    SCREENS.ADMIN,
+    }
+    setScreen(map[key] || SCREENS.DISCOVER)
   }
 
-  // Kaydedilmiş rotayı Rotalarım'dan geri aç
-  const handleOpenSavedRoute = (savedRoute) => {
-    setSelectedCity({ id: savedRoute.cityId, name: savedRoute.cityName, image: savedRoute.cityImage })
-    setLikedPlaces(savedRoute.likedPlaces || [])
-    setTripDates(savedRoute.tripDates || null)
-    setActiveSavedRoute(savedRoute)
-    setMode('tour')
-    setScreen(SCREENS.ROUTE)
-  }
-
-  const handleOpenSearch = ({ query = '', category = 'all', cityId = 'all' } = {}) => {
-    setSearchInit({ query, category, cityId })
-    setNavTab('discover')
+  const handleOpenSearch = (params = {}) => {
+    setSearchParams(params)
+    setNavTab('search')
     setScreen(SCREENS.SEARCH)
   }
 
   const handleBack = () => {
     if (screen === SCREENS.ROUTE) {
-      if (activeSavedRoute) {
-        setActiveSavedRoute(null)
-        setNavTab('routes')
+      if (openedSavedRoute) {
+        setOpenedSavedRoute(null)
         setScreen(SCREENS.ROUTES)
+        setNavTab('routes')
       } else {
-        setScreen(SCREENS.SWIPE)
+        setScreen(selectedCity ? SCREENS.CITY_DETAIL : SCREENS.DISCOVER)
       }
-    } else if (screen === SCREENS.SWIPE) setScreen(SCREENS.DATES)
-    else if (screen === SCREENS.DATES) setScreen(SCREENS.CITY_DETAIL)
-    else if (screen === SCREENS.CITY_DETAIL || screen === SCREENS.CITY || screen === SCREENS.SEARCH || screen === SCREENS.ADMIN) {
+    } else if (screen === SCREENS.SWIPE) {
+      setScreen(SCREENS.DATES)
+    } else if (screen === SCREENS.DATES) {
+      setScreen(SCREENS.CITY_DETAIL)
+    } else if (screen === SCREENS.CITY_DETAIL) {
+      setScreen(SCREENS.DISCOVER)
+      setNavTab('discover')
+    } else {
       setScreen(SCREENS.DISCOVER)
       setNavTab('discover')
     }
   }
 
-  const handleRestart = () => {
-    setSelectedCity(null)
-    setLikedPlaces([])
-    setActiveSavedRoute(null)
-    setScreen(SCREENS.DISCOVER)
-    setNavTab('discover')
-  }
-
-  const handleLogout = () => {
-    try { localStorage.removeItem(ONBOARDING_DONE_KEY) } catch {}
-    setUserInterests([])
-    setSelectedCity(null)
-    setLikedPlaces([])
-    setActiveSavedRoute(null)
-    setScreen(SCREENS.SPLASH)
-  }
-
-  // BottomNav + Sidebar ortak navigasyon
-  const handleNav = (key) => {
-    if (key === 'fab') {
-      setSelectedCity(null)
-      setLikedPlaces([])
-      setActiveSavedRoute(null)
-      setScreen(SCREENS.CITY)
-      return
-    }
-    setNavTab(key)
-    if (key === 'discover') setScreen(SCREENS.DISCOVER)
-    else if (key === 'search') setScreen(SCREENS.SEARCH)
-    else if (key === 'routes') setScreen(SCREENS.ROUTES)
-    else if (key === 'events') setScreen(SCREENS.EVENTS)
-    else if (key === 'favorites') setScreen(SCREENS.FAVORITES)
-    else if (key === 'profile') setScreen(SCREENS.PROFILE)
-    else if (key === 'admin') setScreen(SCREENS.ADMIN)
-  }
-
   const showBottomNav = [
     SCREENS.DISCOVER,
+    SCREENS.CITIES,
     SCREENS.SEARCH,
-    SCREENS.ROUTES,
     SCREENS.EVENTS,
-    SCREENS.FAVORITES,
-    SCREENS.CITY,
+    SCREENS.ROUTES,
     SCREENS.PROFILE,
     SCREENS.ADMIN,
   ].includes(screen)
 
   return (
-    <div className="h-full bg-dark flex flex-col">
+    <div className="h-full bg-[#090614] flex flex-col">
       <div className="flex-1 min-h-0">
         {screen === SCREENS.SPLASH && (
           <SplashScreen onStart={handleSplashStart} onSignIn={handleSplashSignIn} />
         )}
-        {screen === SCREENS.ONBOARDING && (
-          <OnboardingCarousel onComplete={handleOnboardingComplete} onSkip={handleOnboardingSkip} />
-        )}
+
         {screen === SCREENS.INTENT && (
           <IntentScreen
             city={selectedCity}
@@ -243,86 +209,92 @@ export default function App() {
             onBack={() => setScreen(SCREENS.SPLASH)}
           />
         )}
-        {screen === SCREENS.WELCOME && (
-          <WelcomeScreen onComplete={handleWelcomeComplete} />
-        )}
+
         {screen === SCREENS.DISCOVER && (
           <DiscoverPage
             onCitySelect={handleCitySelect}
-            onNavigate={handleNav}
+            onNavigate={handleNavigate}
             onOpenSearch={handleOpenSearch}
-            onQuickRoute={handleQuickRoute}
-            userInterests={userInterests}
+            onOpenPlace={(place, cityName) => setDetailOverlay({ place, cityName })}
+            onOpenFeaturedRoute={handleOpenFeaturedRoute}
+            onStartSwipeForCity={(city) => {
+              setSelectedCity(city)
+              setScreen(SCREENS.DATES)
+            }}
           />
         )}
-        {screen === SCREENS.SEARCH && (
-          <SearchPage
-            initialQuery={searchInit.query}
-            initialCategory={searchInit.category}
-            initialCityId={searchInit.cityId}
-            onCitySelect={handleCitySelect}
-            onNavigate={handleNav}
-            onQuickRoute={handleQuickRoute}
-          />
+
+        {screen === SCREENS.CITIES && (
+          <CitySelector onSelect={handleCitySelect} onNavigate={handleNavigate} />
         )}
-        {screen === SCREENS.ROUTES && (
-          <SavedRoutesPage
-            onNavigate={handleNav}
-            onOpenSavedRoute={handleOpenSavedRoute}
-            onQuickRoute={handleQuickRoute}
-          />
-        )}
-        {screen === SCREENS.EVENTS && (
-          <EventsPage
-            onNavigate={handleNav}
-            onQuickRoute={handleQuickRoute}
-          />
-        )}
-        {screen === SCREENS.FAVORITES && (
-          <FavoritesPage
-            onNavigate={handleNav}
-            onCitySelect={handleCitySelect}
-            onQuickRoute={handleQuickRoute}
-          />
-        )}
-        {screen === SCREENS.PROFILE && (
-          <ProfilePage
-            userInterests={userInterests}
-            onBack={() => { setScreen(SCREENS.DISCOVER); setNavTab('discover') }}
-            onLogout={handleLogout}
-            onNavigate={handleNav}
-            onInterestsChange={setUserInterests}
-          />
-        )}
-        {screen === SCREENS.ADMIN && (
-          <AdminPanelPage onNavigate={handleNav} />
-        )}
-        {screen === SCREENS.CITY && (
-          <CitySelector onSelect={handleCitySelect} />
-        )}
+
         {screen === SCREENS.CITY_DETAIL && (
           <CityDetailPage
             city={selectedCity}
             onBack={handleBack}
             onCreateRoute={handleCreateRoute}
-            onNavigate={handleNav}
-            onQuickRoute={handleQuickRoute}
+            onNavigate={handleNavigate}
+            onOpenPlace={(place, cityName) => setDetailOverlay({ place, cityName })}
+            onBuildRouteWithPlaces={handleBuildRouteWithPlaces}
           />
         )}
+
+        {screen === SCREENS.SEARCH && (
+          <SearchPage
+            initialParams={searchParams}
+            onNavigate={handleNavigate}
+            onCitySelect={handleCitySelect}
+            onOpenPlace={(place, cityName) => setDetailOverlay({ place, cityName })}
+          />
+        )}
+
+        {screen === SCREENS.EVENTS && (
+          <EventsPage
+            onNavigate={handleNavigate}
+            onOpenPlace={(place, cityName) => setDetailOverlay({ place, cityName })}
+          />
+        )}
+
+        {screen === SCREENS.ROUTES && (
+          <SavedRoutesPage
+            onNavigate={handleNavigate}
+            onOpenSavedRoute={handleOpenSavedRoute}
+          />
+        )}
+
+        {screen === SCREENS.PROFILE && (
+          <ProfilePage
+            onNavigate={handleNavigate}
+            onCitySelect={handleCitySelect}
+            onOpenPlace={(place, cityName) => setDetailOverlay({ place, cityName })}
+            onOpenSavedRoute={handleOpenSavedRoute}
+            onBuildRouteFromPool={(placesList) => {
+              const firstCityId = placesList[0]?.cityId
+              const cityObj = cities.find(c => c.id === firstCityId) || { id: firstCityId || 'turkiye', name: placesList[0]?.cityName || 'Kişisel' }
+              handleBuildRouteWithPlaces(cityObj, placesList)
+            }}
+          />
+        )}
+
+        {screen === SCREENS.ADMIN && (
+          <AdminPage onNavigate={handleNavigate} />
+        )}
+
         {screen === SCREENS.DATES && (
           <DateRangeScreen
             city={selectedCity}
             onSelect={handleDatesSelect}
             onBack={handleBack}
-            onNavigate={handleNav}
+            onNavigate={handleNavigate}
           />
         )}
+
         {screen === SCREENS.SWIPE && (
           <SwipeView
             city={selectedCity}
             filters={filters}
             setFilters={setFilters}
-            userInterests={userInterests}
+            userInterests={hobbies}
             mode={mode}
             onModeChange={setMode}
             tripDates={tripDates}
@@ -330,24 +302,37 @@ export default function App() {
             onBack={handleBack}
           />
         )}
+
         {screen === SCREENS.ROUTE && (
           <RouteView
             city={selectedCity}
             likedPlaces={likedPlaces}
             filters={filters}
-            mode={mode}
             tripDates={tripDates}
-            initialSavedRoute={activeSavedRoute}
+            initialSavedRoute={openedSavedRoute}
             onBack={handleBack}
-            onRestart={handleRestart}
+            onRestart={() => handleNavigate('discover')}
+            onOpenPlace={(place, cityName) => setDetailOverlay({ place, cityName })}
           />
         )}
       </div>
 
       {showBottomNav && (
-        <div className="lg:hidden">
-          <BottomNav active={navTab} onChange={handleNav} />
-        </div>
+        <BottomNav active={navTab} onChange={handleNavigate} />
+      )}
+
+      {/* Global Mekan / Etkinlik Detay Overlay */}
+      {detailOverlay && (
+        <PlaceDetailPage
+          place={detailOverlay.place}
+          cityName={detailOverlay.cityName}
+          onBack={() => setDetailOverlay(null)}
+          onAddToRoute={(place) => {
+            const cityObj = cities.find(c => c.id === place.cityId) || selectedCity || { id: place.cityId, name: place.cityName }
+            setSelectedCity(cityObj)
+            setLikedPlaces(prev => (prev.some(x => x.id === place.id) ? prev : [...prev, place]))
+          }}
+        />
       )}
     </div>
   )

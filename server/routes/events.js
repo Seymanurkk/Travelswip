@@ -1,164 +1,158 @@
 const express = require('express');
 const router = express.Router();
-const {
-  getEventsRaw,
-  getEnrichedCities,
-  normalizeEvent,
-} = require('../lib/dataStore');
+const { getNormalizedEvents, getEnrichedCities } = require('../lib/dataStore');
+const { getEventSystemStatus } = require('../lib/eventSync');
+const { TARGET_EVENT_CATEGORIES } = require('../lib/turkeyProvinces');
 
-function getUpcomingWeekendBounds() {
-  const now = new Date();
-  const day = now.getDay(); // 0=Sun, 6=Sat
-  const sat = new Date(now);
-  if (day === 0) {
-    sat.setDate(now.getDate() - 1);
-  } else {
-    sat.setDate(now.getDate() + (6 - day));
+function filterEvents(list, query) {
+  const {
+    cityId,
+    category,
+    from,
+    to,
+    maxPrice,
+    free,
+    featured,
+    q,
+    includePast,
+    archiveOnly,
+    verifiedOnly,
+    weekend,
+  } = query;
+
+  let filtered = list.filter(e => e.status !== 'unpublished');
+
+  if (archiveOnly === '1' || archiveOnly === 'true') {
+    filtered = filtered.filter(e => e.isExpired);
+  } else if (includePast !== '1' && includePast !== 'true') {
+    // Varsayılan: yalnızca güncel/yaklaşan etkinlikler (geçmiş etkinlikler aktif listede görünmez)
+    filtered = filtered.filter(e => !e.isExpired);
   }
-  sat.setHours(0, 0, 0, 0);
-  const sun = new Date(sat);
-  sun.setDate(sat.getDate() + 1);
-  sun.setHours(23, 59, 59, 999);
-  return { start: sat, end: sun };
-}
 
-function applyEventFilters(list, query) {
-  const { category, from, to, maxPrice, free, featured, q, includePast, weekend, cityId } = query;
-  let filtered = list.filter((e) => e.isPublished !== false);
+  if (verifiedOnly === '1' || verifiedOnly === 'true') {
+    filtered = filtered.filter(e => e.verificationStatus === 'verified');
+  }
 
   if (cityId && cityId !== 'all') {
-    filtered = filtered.filter((e) => e.cityId === cityId);
-  }
-
-  // Geçmiş etkinlikler varsayılan olarak aktif listede gösterilmez
-  if (includePast !== '1' && includePast !== 'true') {
-    filtered = filtered.filter((e) => !e.isExpired);
-  }
-
-  if (weekend === '1' || weekend === 'true') {
-    const { start, end } = getUpcomingWeekendBounds();
-    filtered = filtered.filter((e) => {
-      const s = new Date(e.startsAt);
-      const en = new Date(e.endsAt || e.startsAt);
-      return en >= start && s <= end;
-    });
+    filtered = filtered.filter(e => e.cityId === cityId);
   }
 
   if (category && category !== 'all') {
-    filtered = filtered.filter((e) => e.category === category);
+    filtered = filtered.filter(e => e.category === category);
   }
+
+  if (weekend === '1' || weekend === 'true') {
+    filtered = filtered.filter(e => {
+      if (!e.startsAt) return false;
+      const d = new Date(e.startsAt).getDay();
+      return d === 0 || d === 5 || d === 6; // Cuma akşam / Cumartesi / Pazar
+    });
+  }
+
   if (from) {
     const fromDate = new Date(from);
     if (!Number.isNaN(fromDate.getTime())) {
-      filtered = filtered.filter((e) => new Date(e.endsAt || e.startsAt) >= fromDate);
+      filtered = filtered.filter(e => e.endsAt && new Date(e.endsAt) >= fromDate);
     }
   }
   if (to) {
     const toDate = new Date(to);
     if (!Number.isNaN(toDate.getTime())) {
-      filtered = filtered.filter((e) => new Date(e.startsAt) <= toDate);
+      filtered = filtered.filter(e => e.startsAt && new Date(e.startsAt) <= toDate);
     }
   }
+
   if (free === '1' || free === 'true') {
-    filtered = filtered.filter((e) => e.price?.isFree === true);
+    filtered = filtered.filter(e => e.price?.isFree === true || (e.price?.from ?? 0) === 0);
   }
+
   if (maxPrice !== undefined && maxPrice !== '') {
     const max = parseInt(maxPrice, 10);
     if (!Number.isNaN(max)) {
-      filtered = filtered.filter((e) => (e.price?.from ?? 0) <= max);
+      filtered = filtered.filter(e => (e.price?.from ?? 0) <= max);
     }
   }
+
   if (featured === '1' || featured === 'true') {
-    filtered = filtered.filter((e) => e.isFeatured === true);
+    filtered = filtered.filter(e => e.isFeatured === true);
   }
+
   if (q && q.trim()) {
     const needle = q.trim().toLocaleLowerCase('tr');
-    filtered = filtered.filter((e) =>
-      [e.name, e.subtitle, e.description, e.venueName, e.venueAddress, e.district, ...(e.tags || [])]
+    filtered = filtered.filter(e =>
+      [e.name, e.subtitle, e.description, e.venueName, e.cityName, e.district, ...(e.tags || [])]
         .filter(Boolean)
-        .some((s) => String(s).toLocaleLowerCase('tr').includes(needle))
+        .some(s => String(s).toLocaleLowerCase('tr').includes(needle))
     );
   }
+
   return filtered;
 }
 
-// GET /api/events — Tüm şehirlerdeki etkinlikler (filtreli, tarih sıralı)
+// GET /api/events/meta/status — Etkinlik kaynak durumu, aktif/arşiv sayıları ve doğrulama istatistikleri
+router.get('/meta/status', (req, res) => {
+  res.json({
+    ...getEventSystemStatus(),
+    targetCategories: TARGET_EVENT_CATEGORIES,
+  });
+});
+
+// GET /api/events — Tüm şehirlerdeki etkinlikler (filtreli, tarih sırasına göre)
 router.get('/', (req, res) => {
-  const all = getEventsRaw().map(normalizeEvent);
-  const filtered = applyEventFilters(all, req.query);
+  const all = getNormalizedEvents();
+  const filtered = filterEvents(all, req.query);
 
   filtered.sort((a, b) => {
     const da = new Date(a.startsAt).getTime();
     const db = new Date(b.startsAt).getTime();
+    if (req.query.archiveOnly === '1' || req.query.archiveOnly === 'true') {
+      return db - da; // Arşivde en yakın geçmiş üstte
+    }
     if (da !== db) return da - db;
-    return (b.popularity || 0) - (a.popularity || 0);
+    return (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
   });
 
-  const activeTotal = all.filter((e) => !e.isExpired && e.isPublished).length;
-  const expiredTotal = all.filter((e) => e.isExpired && e.isPublished).length;
+  const activeCount = all.filter(e => e.status === 'active').length;
+  const expiredCount = all.filter(e => e.status === 'expired').length;
 
   res.json({
     events: filtered,
     total: filtered.length,
     meta: {
-      activeTotal,
-      expiredTotal,
-      externalFeedConfigured: Boolean(process.env.EVENTS_FEED_URL),
+      activeCount,
+      expiredCount,
+      showingArchive: req.query.archiveOnly === '1' || req.query.archiveOnly === 'true',
+      includePast: req.query.includePast === '1' || req.query.includePast === 'true',
     },
-  });
-});
-
-// GET /api/events/status — Etkinlik güncelleme ve kapsam durumu
-router.get('/status', (req, res) => {
-  const all = getEventsRaw().map(normalizeEvent);
-  const active = all.filter((e) => !e.isExpired && e.isPublished);
-  const expired = all.filter((e) => e.isExpired);
-  const dates = all.map((e) => e.startsAt).filter(Boolean).sort();
-  res.json({
-    total: all.length,
-    active: active.length,
-    expired: expired.length,
-    unpublished: all.filter((e) => !e.isPublished).length,
-    unverified: all.filter((e) => e.verificationStatus !== 'verified').length,
-    dateRange: dates.length ? { earliest: dates[0], latest: dates[dates.length - 1] } : null,
-    externalFeedConfigured: Boolean(process.env.EVENTS_FEED_URL),
-    externalFeedHint:
-      'Harici resmi etkinlik kaynağı tanımlamak için server/.env içine EVENTS_FEED_URL eklenebilir.',
   });
 });
 
 // GET /api/events/cities — Şehir başına aktif etkinlik sayısı
 router.get('/cities', (req, res) => {
-  const all = getEventsRaw().map(normalizeEvent);
-  const counts = all.reduce((acc, e) => {
-    if (!e.isPublished || e.isExpired) return acc;
+  const events = getNormalizedEvents();
+  const counts = events.reduce((acc, e) => {
+    if (e.status !== 'active') return acc;
     acc[e.cityId] = (acc[e.cityId] || 0) + 1;
     return acc;
   }, {});
   res.json(counts);
 });
 
-// GET /api/events/categories — Etkinlik kategori listesi
+// GET /api/events/categories — Kategori listesi
 router.get('/categories', (req, res) => {
-  const categories = [...new Set(getEventsRaw().map((e) => e.category).filter(Boolean))];
-  res.json(categories);
+  const events = getNormalizedEvents();
+  const existing = [...new Set(events.map(e => e.category))];
+  res.json(existing);
 });
 
-// GET /api/events/:cityId — Şehre veya tura göre etkinlikler
+// GET /api/events/:cityId — Şehre göre etkinlikler
 router.get('/:cityId', (req, res) => {
   const { cityId } = req.params;
   const cities = getEnrichedCities();
-  const city = cities.find((c) => c.id === cityId) || null;
+  const city = cities.find(c => c.id === cityId) || null;
+  const all = getNormalizedEvents();
+  const filtered = filterEvents(all, { ...req.query, cityId });
 
-  let all = getEventsRaw().map(normalizeEvent);
-  if (city?.isTour && Array.isArray(city.cityIds)) {
-    const idSet = new Set(city.cityIds);
-    all = all.filter((e) => idSet.has(e.cityId));
-  } else {
-    all = all.filter((e) => e.cityId === cityId);
-  }
-
-  const filtered = applyEventFilters(all, req.query);
   filtered.sort((a, b) => {
     const da = new Date(a.startsAt).getTime();
     const db = new Date(b.startsAt).getTime();
@@ -166,11 +160,15 @@ router.get('/:cityId', (req, res) => {
     return (b.popularity || 0) - (a.popularity || 0);
   });
 
+  const cityAll = all.filter(e => e.cityId === cityId && e.status !== 'unpublished');
   res.json({
     city,
     events: filtered,
     total: filtered.length,
-    expiredCount: all.filter((e) => e.isExpired && e.isPublished).length,
+    meta: {
+      activeCount: cityAll.filter(e => e.status === 'active').length,
+      expiredCount: cityAll.filter(e => e.status === 'expired').length,
+    },
   });
 });
 
@@ -180,12 +178,11 @@ router.get('/:cityId/today', (req, res) => {
   const now = new Date();
   const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 
-  const filtered = getEventsRaw()
-    .map(normalizeEvent)
-    .filter((e) => e.isPublished && e.cityId === cityId)
-    .filter((e) => {
+  const filtered = getNormalizedEvents()
+    .filter(e => e.cityId === cityId && e.status === 'active')
+    .filter(e => {
       const start = new Date(e.startsAt);
-      const end = new Date(e.endsAt || e.startsAt);
+      const end = new Date(e.endsAt);
       return start <= tomorrow && end >= now;
     })
     .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));

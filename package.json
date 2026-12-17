@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Tinder-style travel planning app",
   "scripts": {
-    "dev": "node ./node_modules/concurrently/dist/bin/concurrently.js \"npm run server\" \"npm run client\"",
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
     "client": "cd client && npm run dev",
     "server": "cd server && node --watch --watch-path=./ server.js",
     "install:all": "npm install && cd client && npm install && cd ../server && npm install"

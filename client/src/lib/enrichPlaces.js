@@ -25,24 +25,11 @@ const ROLE_TO_FIELD = {
 }
 
 async function enrichOne(place, placeQueries) {
-  // Gerçek fotoğraf veya backend'den gelen Gemini önbellekli görsel zaten varsa koru
-  const hasHero =
-    typeof place?.image === 'string' &&
-    (place.image.startsWith('http') || place.image.startsWith('/'))
-
-  if (!placeQueries) {
-    if (hasHero) return place
-    return {
-      ...place,
-      image: FALLBACK_IMAGE,
-      imageSource: 'fallback',
-      isAiGenerated: false,
-    }
-  }
+  if (!placeQueries) return place
 
   const tasks = Object.entries(ROLE_TO_FIELD).map(async ([role, field]) => {
     const existing = place[field]
-    // URL (http/https) VEYA göreli yol (/istanbul/..., /generated-places/...) — olduğu gibi koru
+    // URL (http/https) VEYA göreli yol (/istanbul/...) — olduğu gibi koru
     if (typeof existing === 'string' && (existing.startsWith('http') || existing.startsWith('/'))) {
       return [field, existing]
     }
@@ -53,22 +40,7 @@ async function enrichOne(place, placeQueries) {
 
   const resolved = await Promise.all(tasks)
   const patch = Object.fromEntries(resolved)
-
-  const heroIsGenerated =
-    Boolean(place?.isAiGenerated) ||
-    (typeof patch.image === 'string' && patch.image.startsWith('/generated-places/'))
-  const heroIsFallback = patch.image === FALLBACK_IMAGE
-
-  return {
-    ...place,
-    ...patch,
-    imageSource: heroIsGenerated
-      ? 'gemini'
-      : heroIsFallback
-      ? 'fallback'
-      : place.imageSource || 'real',
-    isAiGenerated: heroIsGenerated,
-  }
+  return { ...place, ...patch }
 }
 
 export async function enrichPlaces(places, queries) {

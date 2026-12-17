@@ -161,7 +161,7 @@ export default function DateRangeScreen({ city, onSelect, onBack, onNavigate }) 
          style={{ background: '#0a0615' }}>
 
       {/* SOL SIDEBAR */}
-      <Sidebar active="discover" onNavigate={onNavigate} />
+      <Sidebar active="cities" onNavigate={onNavigate} />
 
       {/* ═══ HERO — TEK KONTEYNER (overlay layout) ═══ */}
       <div className="hero flex-1 min-w-0 relative overflow-hidden" style={{ background: '#0a0615' }}>

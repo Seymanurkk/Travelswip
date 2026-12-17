@@ -1,134 +1,201 @@
 const express = require('express');
 const crypto = require('crypto');
 const router = express.Router();
-const { getUsers, saveUsers } = require('../lib/dataStore');
-const { hashPassword, verifyPassword, signToken, requireUser } = require('../lib/auth');
+const { getRawUsers, writeJson } = require('../lib/dataStore');
+const { requireAuth, sanitizeUser } = require('../lib/auth');
 
-function sanitizeUser(u) {
-  return {
-    id: u.id,
-    name: u.name,
-    email: u.email,
-    city: u.city || '',
-    hobbies: u.hobbies || [],
-    favCities: u.favCities || [],
-    favPlaces: u.favPlaces || [],
-    favEvents: u.favEvents || [],
-    savedRoutes: u.savedRoutes || [],
-    completedTrips: u.completedTrips || [],
-    recentPlaces: u.recentPlaces || [],
-    createdAt: u.createdAt,
-    updatedAt: u.updatedAt,
-  };
+function updateUser(userId, mutator) {
+  const users = [...getRawUsers()];
+  const idx = users.findIndex(u => u.id === userId);
+  if (idx < 0) return null;
+  const updated = mutator({ ...users[idx] });
+  updated.updatedAt = new Date().toISOString();
+  users[idx] = updated;
+  writeJson('users', users, { createBackup: false });
+  return sanitizeUser(updated);
 }
 
-// POST /api/user/register
-router.post('/register', (req, res) => {
-  const { name, email, password, city = '', initialData = {} } = req.body || {};
-  const cleanEmail = String(email || '').trim().toLowerCase();
-  const cleanName = String(name || '').trim();
-
-  if (!cleanName || cleanName.length < 2) {
-    return res.status(400).json({ error: 'INVALID_NAME', message: 'Lütfen geçerli bir ad girin.' });
-  }
-  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-    return res.status(400).json({ error: 'INVALID_EMAIL', message: 'Geçerli bir e-posta adresi girin.' });
-  }
-  if (!password || String(password).length < 6) {
-    return res.status(400).json({ error: 'WEAK_PASSWORD', message: 'Şifre en az 6 karakter olmalıdır.' });
-  }
-
-  const users = getUsers();
-  if (users.some((u) => u.email === cleanEmail)) {
-    return res.status(409).json({ error: 'EMAIL_EXISTS', message: 'Bu e-posta adresi zaten kayıtlı.' });
-  }
-
-  const now = new Date().toISOString();
-  const user = {
-    id: crypto.randomUUID(),
-    name: cleanName,
-    email: cleanEmail,
-    passwordHash: hashPassword(password),
-    city: String(city || '').trim(),
-    hobbies: Array.isArray(initialData.hobbies) ? initialData.hobbies : [],
-    favCities: Array.isArray(initialData.favCities) ? initialData.favCities : [],
-    favPlaces: Array.isArray(initialData.favPlaces) ? initialData.favPlaces : [],
-    favEvents: Array.isArray(initialData.favEvents) ? initialData.favEvents : [],
-    savedRoutes: Array.isArray(initialData.savedRoutes) ? initialData.savedRoutes : [],
-    completedTrips: Array.isArray(initialData.completedTrips) ? initialData.completedTrips : [],
-    recentPlaces: Array.isArray(initialData.recentPlaces) ? initialData.recentPlaces : [],
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  users.push(user);
-  saveUsers(users);
-
-  const token = signToken({ role: 'user', userId: user.id, email: user.email });
-  res.status(201).json({ token, user: sanitizeUser(user) });
+// GET /api/user/profile
+router.get('/profile', requireAuth, (req, res) => {
+  res.json({ user: sanitizeUser(req.user) });
 });
 
-// POST /api/user/login
-router.post('/login', (req, res) => {
-  const { email, password } = req.body || {};
-  const cleanEmail = String(email || '').trim().toLowerCase();
-  const users = getUsers();
-  const user = users.find((u) => u.email === cleanEmail);
-
-  if (!user || !verifyPassword(password || '', user.passwordHash)) {
-    return res.status(401).json({ error: 'INVALID_CREDENTIALS', message: 'E-posta veya şifre hatalı.' });
-  }
-
-  const token = signToken({ role: 'user', userId: user.id, email: user.email });
-  res.json({ token, user: sanitizeUser(user) });
+// PUT /api/user/profile — Profil & ilgi alanları güncelleme
+router.put('/profile', requireAuth, (req, res) => {
+  const { name, city, hobbies, aiProfile } = req.body || {};
+  const updated = updateUser(req.user.id, (u) => ({
+    ...u,
+    ...(typeof name === 'string' && name.trim() ? { name: name.trim() } : {}),
+    ...(typeof city === 'string' ? { city: city.trim() } : {}),
+    ...(Array.isArray(hobbies) ? { hobbies: [...new Set(hobbies)] } : {}),
+    ...(aiProfile !== undefined ? { aiProfile } : {}),
+  }));
+  res.json({ user: updated });
 });
 
-// GET /api/user/me
-router.get('/me', requireUser, (req, res) => {
-  const users = getUsers();
-  const user = users.find((u) => u.id === req.userSession.userId);
-  if (!user) {
-    return res.status(404).json({ error: 'USER_NOT_FOUND', message: 'Kullanıcı bulunamadı.' });
-  }
-  res.json({ user: sanitizeUser(user) });
-});
+// POST /api/user/sync — Misafir (localStorage) verilerini giriş yapınca hesapla birleştirir
+router.post('/sync', requireAuth, (req, res) => {
+  const {
+    favCities = [],
+    favPlaces = [],
+    favEvents = [],
+    attendingEvents = [],
+    likedPool = [],
+    savedRoutes = [],
+    history = [],
+    hobbies = [],
+    city = '',
+  } = req.body || {};
 
-// PUT /api/user/profile — Profil + favori/rota/geçmiş senkronizasyonu
-router.put('/profile', requireUser, (req, res) => {
-  const users = getUsers();
-  const idx = users.findIndex((u) => u.id === req.userSession.userId);
-  if (idx === -1) {
-    return res.status(404).json({ error: 'USER_NOT_FOUND', message: 'Kullanıcı bulunamadı.' });
-  }
+  const mergeUnique = (a = [], b = []) => [...new Set([...a, ...b])];
 
-  const patch = req.body || {};
-  const allowedArrays = [
-    'hobbies',
-    'favCities',
-    'favPlaces',
-    'favEvents',
-    'savedRoutes',
-    'completedTrips',
-    'recentPlaces',
-  ];
+  const updated = updateUser(req.user.id, (u) => {
+    const existingRouteIds = new Set((u.savedRoutes || []).map(r => r.id));
+    const mergedRoutes = [
+      ...(u.savedRoutes || []),
+      ...(Array.isArray(savedRoutes) ? savedRoutes.filter(r => r?.id && !existingRouteIds.has(r.id)) : []),
+    ];
 
-  const current = users[idx];
-  const updated = {
-    ...current,
-    name: typeof patch.name === 'string' && patch.name.trim() ? patch.name.trim() : current.name,
-    city: typeof patch.city === 'string' ? patch.city.trim() : current.city,
-    updatedAt: new Date().toISOString(),
-  };
-
-  for (const key of allowedArrays) {
-    if (Array.isArray(patch[key])) {
-      updated[key] = patch[key];
+    const histMap = new Map();
+    for (const h of [...(history || []), ...(u.history || [])]) {
+      if (h?.id && !histMap.has(`${h.type || 'place'}:${h.id}`)) {
+        histMap.set(`${h.type || 'place'}:${h.id}`, h);
+      }
     }
+
+    return {
+      ...u,
+      city: u.city || city || '',
+      hobbies: mergeUnique(u.hobbies, hobbies),
+      favCities: mergeUnique(u.favCities, favCities),
+      favPlaces: mergeUnique(u.favPlaces, favPlaces),
+      favEvents: mergeUnique(u.favEvents, favEvents),
+      attendingEvents: mergeUnique(u.attendingEvents, attendingEvents),
+      likedPool: mergeUnique(u.likedPool, likedPool),
+      savedRoutes: mergedRoutes.slice(0, 50),
+      history: [...histMap.values()].slice(0, 40),
+    };
+  });
+
+  res.json({ user: updated });
+});
+
+// POST /api/user/favorites/toggle — city | place | event | attending | pool
+router.post('/favorites/toggle', requireAuth, (req, res) => {
+  const { kind, id } = req.body || {};
+  const fieldMap = {
+    city: 'favCities',
+    place: 'favPlaces',
+    event: 'favEvents',
+    attending: 'attendingEvents',
+    pool: 'likedPool',
+  };
+  const field = fieldMap[kind];
+  if (!field || id === undefined || id === null) {
+    return res.status(400).json({ error: 'Geçersiz favori tipi veya ID.' });
   }
 
-  users[idx] = updated;
-  saveUsers(users);
-  res.json({ user: sanitizeUser(updated) });
+  const updated = updateUser(req.user.id, (u) => {
+    const list = Array.isArray(u[field]) ? [...u[field]] : [];
+    const strId = String(id);
+    const exists = list.some(x => String(x) === strId);
+    const next = exists ? list.filter(x => String(x) !== strId) : [id, ...list];
+    return { ...u, [field]: next };
+  });
+
+  res.json({ user: updated });
+});
+
+// POST /api/user/history — Keşif geçmişine kayıt
+router.post('/history', requireAuth, (req, res) => {
+  const { id, type = 'place', name, cityId, cityName, image, category } = req.body || {};
+  if (!id || !name) return res.status(400).json({ error: 'id ve name gereklidir.' });
+
+  const entry = {
+    id,
+    type,
+    name,
+    cityId,
+    cityName,
+    image,
+    category,
+    visitedAt: new Date().toISOString(),
+  };
+
+  const updated = updateUser(req.user.id, (u) => {
+    const filtered = (u.history || []).filter(h => !(String(h.id) === String(id) && h.type === type));
+    return { ...u, history: [entry, ...filtered].slice(0, 40) };
+  });
+
+  res.json({ user: updated });
+});
+
+// GET /api/user/routes
+router.get('/routes', requireAuth, (req, res) => {
+  res.json({ routes: req.user.savedRoutes || [] });
+});
+
+// POST /api/user/routes — Rota kaydet
+router.post('/routes', requireAuth, (req, res) => {
+  const payload = req.body || {};
+  if (!payload.cityId || !Array.isArray(payload.stops) || payload.stops.length === 0) {
+    return res.status(400).json({ error: 'Geçerli şehir ve durak listesi gereklidir.' });
+  }
+
+  const newRoute = {
+    id: payload.id || `rt_${crypto.randomBytes(6).toString('hex')}`,
+    title: payload.title || `${payload.cityName || payload.cityId} Gezi Rotası`,
+    cityId: payload.cityId,
+    cityName: payload.cityName || payload.cityId,
+    mode: payload.mode || 'walking',
+    totalDays: payload.totalDays || 1,
+    totalDistance: payload.totalDistance || 0,
+    totalDuration: payload.totalDuration || 0,
+    totalBudget: payload.totalBudget || { adult: 0, student: 0, tourist: 0 },
+    googleMapsUrl: payload.googleMapsUrl || null,
+    stops: payload.stops,
+    days: payload.days || [],
+    completed: false,
+    completedAt: null,
+    createdAt: new Date().toISOString(),
+  };
+
+  const updated = updateUser(req.user.id, (u) => {
+    const existing = (u.savedRoutes || []).filter(r => r.id !== newRoute.id);
+    return { ...u, savedRoutes: [newRoute, ...existing].slice(0, 50) };
+  });
+
+  res.status(201).json({ route: newRoute, user: updated });
+});
+
+// PATCH /api/user/routes/:id — Tamamlandı işaretle / başlık güncelle
+router.patch('/routes/:id', requireAuth, (req, res) => {
+  const { id } = req.params;
+  const { completed, title } = req.body || {};
+  const updated = updateUser(req.user.id, (u) => ({
+    ...u,
+    savedRoutes: (u.savedRoutes || []).map(r => {
+      if (r.id !== id) return r;
+      return {
+        ...r,
+        ...(typeof title === 'string' && title.trim() ? { title: title.trim() } : {}),
+        ...(typeof completed === 'boolean'
+          ? { completed, completedAt: completed ? new Date().toISOString() : null }
+          : {}),
+      };
+    }),
+  }));
+  res.json({ user: updated });
+});
+
+// DELETE /api/user/routes/:id
+router.delete('/routes/:id', requireAuth, (req, res) => {
+  const { id } = req.params;
+  const updated = updateUser(req.user.id, (u) => ({
+    ...u,
+    savedRoutes: (u.savedRoutes || []).filter(r => r.id !== id),
+  }));
+  res.json({ user: updated });
 });
 
 module.exports = router;

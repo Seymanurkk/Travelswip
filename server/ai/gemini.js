@@ -2,7 +2,8 @@
 // Every AI module in this project goes through chatJSON() so responses
 // are guaranteed to match a JSON schema (no parsing failures).
 
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 const hasKey = !!process.env.GEMINI_API_KEY;

@@ -1,13 +1,22 @@
+// Güvenli şifre hashleme (scrypt) ve HMAC-SHA256 imzalı token (JWT uyumlu) doğrulama katmanı.
+// Harici güvensiz bağımlılık gerektirmez; Node.js yerleşik crypto modülünü kullanır.
+
 const crypto = require('crypto');
+const { getRawUsers } = require('./dataStore');
 
-// Oturum imzalama anahtarı: env'den gelir, yoksa süreç içinde rastgele güvenli anahtar üretilir
-const SESSION_SECRET =
-  process.env.AUTH_SECRET ||
-  crypto.createHash('sha256').update(`tswipe-local-${process.cwd()}`).digest('hex');
+const AUTH_SECRET = process.env.AUTH_SECRET || crypto
+  .createHash('sha256')
+  .update(`travelswipe-local-dev-${process.cwd()}`)
+  .digest('hex');
 
-const TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 gün
+if (!process.env.AUTH_SECRET) {
+  console.warn('[Auth] AUTH_SECRET .env içinde tanımlı değil — yerel geliştirme anahtarı kullanılıyor.');
+}
 
-function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
+const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 14; // 14 gün
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
   const derived = crypto.scryptSync(String(password), salt, 64).toString('hex');
   return `${salt}:${derived}`;
 }
@@ -21,33 +30,60 @@ function verifyPassword(password, storedHash) {
   return crypto.timingSafeEqual(derived, keyBuf);
 }
 
+function base64UrlEncode(input) {
+  return Buffer.from(typeof input === 'string' ? input : JSON.stringify(input))
+    .toString('base64')
+    .replace(/=/g, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
+}
+
+function base64UrlDecode(str) {
+  const pad = str.length % 4 === 0 ? '' : '='.repeat(4 - (str.length % 4));
+  const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + pad;
+  return Buffer.from(b64, 'base64').toString('utf8');
+}
+
 function signToken(payload) {
-  const body = {
+  const header = base64UrlEncode({ alg: 'HS256', typ: 'JWT' });
+  const now = Math.floor(Date.now() / 1000);
+  const body = base64UrlEncode({
     ...payload,
-    iat: Date.now(),
-    exp: Date.now() + TOKEN_TTL_MS,
-  };
-  const encoded = Buffer.from(JSON.stringify(body)).toString('base64url');
+    iat: now,
+    exp: now + TOKEN_TTL_SECONDS,
+  });
   const sig = crypto
-    .createHmac('sha256', SESSION_SECRET)
-    .update(encoded)
-    .digest('base64url');
-  return `${encoded}.${sig}`;
+    .createHmac('sha256', AUTH_SECRET)
+    .update(`${header}.${body}`)
+    .digest('base64')
+    .replace(/=/g, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
+  return `${header}.${body}.${sig}`;
 }
 
 function verifyToken(token) {
-  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
-  const [encoded, sig] = token.split('.');
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const [header, body, sig] = parts;
   const expected = crypto
-    .createHmac('sha256', SESSION_SECRET)
-    .update(encoded)
-    .digest('base64url');
-  const a = Buffer.from(sig);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    .createHmac('sha256', AUTH_SECRET)
+    .update(`${header}.${body}`)
+    .digest('base64')
+    .replace(/=/g, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
+
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expected);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+
   try {
-    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
-    if (!parsed.exp || Date.now() > parsed.exp) return null;
+    const parsed = JSON.parse(base64UrlDecode(body));
+    if (parsed.exp && parsed.exp < Math.floor(Date.now() / 1000)) return null;
     return parsed;
   } catch {
     return null;
@@ -55,29 +91,39 @@ function verifyToken(token) {
 }
 
 function extractBearer(req) {
-  const auth = req.headers.authorization || '';
-  if (!auth.startsWith('Bearer ')) return null;
-  return auth.slice(7).trim();
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) return null;
+  return authHeader.slice(7).trim();
 }
 
-function requireUser(req, res, next) {
+function sanitizeUser(u) {
+  if (!u) return null;
+  const { passwordHash, ...safe } = u;
+  return safe;
+}
+
+function requireAuth(req, res, next) {
   const token = extractBearer(req);
   const payload = verifyToken(token);
-  if (!payload || payload.role !== 'user') {
-    return res.status(401).json({ error: 'UNAUTHORIZED', message: 'Giriş yapmanız gerekiyor.' });
+  if (!payload?.sub) {
+    return res.status(401).json({ error: 'Oturum gerekli. Lütfen giriş yapın.' });
   }
-  req.userSession = payload;
+  const users = getRawUsers();
+  const user = users.find(u => u.id === payload.sub);
+  if (!user) {
+    return res.status(401).json({ error: 'Geçersiz oturum.' });
+  }
+  req.user = user;
   next();
 }
 
 function requireAdmin(req, res, next) {
-  const token = extractBearer(req);
-  const payload = verifyToken(token);
-  if (!payload || payload.role !== 'admin') {
-    return res.status(401).json({ error: 'ADMIN_UNAUTHORIZED', message: 'Yönetici yetkisi gerekiyor.' });
-  }
-  req.adminSession = payload;
-  next();
+  requireAuth(req, res, () => {
+    if (req.user?.role !== 'admin') {
+      return res.status(403).json({ error: 'Bu işlem için yönetici (admin) yetkisi gereklidir.' });
+    }
+    next();
+  });
 }
 
 module.exports = {
@@ -85,7 +131,7 @@ module.exports = {
   verifyPassword,
   signToken,
   verifyToken,
-  extractBearer,
-  requireUser,
+  sanitizeUser,
+  requireAuth,
   requireAdmin,
 };
