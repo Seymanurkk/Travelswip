@@ -10,6 +10,7 @@ const eventsRouter = require('./routes/events');
 const authRouter = require('./routes/auth');
 const userRouter = require('./routes/user');
 const adminRouter = require('./routes/admin');
+const coverageRouter = require('./routes/coverage');
 const { buildEmbeddings } = require('./ai/embeddings');
 
 const app = express();
@@ -26,6 +27,7 @@ app.use('/api/places', placesRouter);
 app.use('/api/route', routeRouter);
 app.use('/api/ai', aiRouter);
 app.use('/api/events', eventsRouter);
+app.use('/api/coverage', coverageRouter);
 
 // Image search queries (used by client-side enrichPlaces)
 app.get('/api/image-queries', (req, res) => {
