@@ -313,26 +313,38 @@ export default function PlaceDetailPage({ place, cityName, onBack, onAddToRoute 
         </div>
 
         {/* KISA TARİH */}
-        {(place.story || place.description) && (
+        {(place.historicalInfo || place.story || place.description) && (
           <div>
             <h3 className="text-white font-bold text-[16px] tracking-tight flex items-center gap-2 mb-2.5">
               <span className="text-[14px]">📜</span>
-              Kısa Tarih
+              Tarihi Bilgi
             </h3>
-            <div className="rounded-2xl p-3.5 border flex gap-3"
+            <div className="rounded-2xl p-3.5 border flex flex-col gap-2.5"
                  style={{ background: 'rgba(255,255,255,0.04)', borderColor: 'rgba(255,255,255,0.08)' }}>
-              <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0"
-                   style={{
-                     background: 'linear-gradient(135deg, #92400E 0%, #78350F 100%)',
-                     boxShadow: '0 4px 14px -4px rgba(146,64,14,0.5), inset 0 1px 0 rgba(255,255,255,0.10)',
-                   }}>
-                <span className="text-amber-100 text-[22px]" style={{ fontFamily: 'serif', fontStyle: 'italic' }}>
-                  {(place.name || 'A').charAt(0)}
-                </span>
+              <div className="flex gap-3">
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0"
+                     style={{
+                       background: 'linear-gradient(135deg, #92400E 0%, #78350F 100%)',
+                       boxShadow: '0 4px 14px -4px rgba(146,64,14,0.5), inset 0 1px 0 rgba(255,255,255,0.10)',
+                     }}>
+                  <span className="text-amber-100 text-[22px]" style={{ fontFamily: 'serif', fontStyle: 'italic' }}>
+                    {(place.name || 'A').charAt(0)}
+                  </span>
+                </div>
+                <p className="text-white/80 text-[12.5px] leading-relaxed flex-1">
+                  {place.historicalInfo || place.story || place.description}
+                </p>
               </div>
-              <p className="text-white/80 text-[12.5px] leading-relaxed flex-1">
-                {place.story || place.description}
-              </p>
+              {place.wikipediaUrl && (
+                <a
+                  href={place.wikipediaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="self-end text-[11px] font-medium text-amber-300/90 hover:text-amber-200 underline"
+                >
+                  Wikipedia kaynağını gör →
+                </a>
+              )}
             </div>
           </div>
         )}
@@ -390,6 +402,22 @@ export default function PlaceDetailPage({ place, cityName, onBack, onAddToRoute 
                   <span className="text-white/45">İlçe: </span>{place.district}
                 </p>
               )}
+              {place.phone && (
+                <p className="text-white/80 text-[12.5px]">
+                  <span className="text-white/45">Telefon: </span>
+                  <a href={`tel:${place.phone.replace(/\s+/g, '')}`} className="text-emerald-300 hover:text-emerald-200 underline">
+                    {place.phone}
+                  </a>
+                </p>
+              )}
+              {place.website && (
+                <p className="text-white/75 text-[12.5px] truncate">
+                  <span className="text-white/45">Web: </span>
+                  <a href={place.website} target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">
+                    {place.website.replace(/^https?:\/\//i, '')}
+                  </a>
+                </p>
+              )}
               {eventDate && (
                 <p className="text-purple-200 text-[12.5px] font-medium">
                   <span className="text-white/45">Tarih & Saat: </span>{eventDate}
@@ -402,10 +430,25 @@ export default function PlaceDetailPage({ place, cityName, onBack, onAddToRoute 
                 </p>
               )}
               {place.price && typeof place.price === 'object' && !isEvent && (
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {place.price.student && <span className="text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.06] text-white/80">Öğrenci: {place.price.student}</span>}
-                  {place.price.adult && <span className="text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.06] text-white/80">Yetişkin: {place.price.adult}</span>}
-                  {place.price.tourist && <span className="text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.06] text-white/80">Yabancı: {place.price.tourist}</span>}
+                <div className="space-y-1.5 pt-1">
+                  <div className="flex flex-wrap gap-2">
+                    {place.price.student && <span className="text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.06] text-white/80">Öğrenci: {place.price.student}</span>}
+                    {place.price.adult && <span className="text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.06] text-white/80">Yetişkin: {place.price.adult}</span>}
+                    {place.price.tourist && <span className="text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.06] text-white/80">Yabancı: {place.price.tourist}</span>}
+                  </div>
+                  {place.priceSource && (
+                    <p className="text-[10.5px] text-white/45">Ücret kaynağı: {place.priceSource}</p>
+                  )}
+                </div>
+              )}
+              {isEvent && place.priceBenchmark && (
+                <div className="rounded-xl p-2.5 bg-purple-500/10 border border-purple-400/25 space-y-0.5 mt-1">
+                  <p className="text-[12px] text-purple-200 font-semibold">
+                    Ortalama Bilet Aralığı: {place.priceBenchmark.min}–{place.priceBenchmark.max} TL (Ort. {place.priceBenchmark.avg} TL)
+                  </p>
+                  <p className="text-[10.5px] text-white/50">
+                    Kaynak: {place.priceBenchmark.source}
+                  </p>
                 </div>
               )}
               {(place.ticketUrl || place.reservationUrl) && (

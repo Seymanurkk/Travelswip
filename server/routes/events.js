@@ -1,10 +1,22 @@
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const router = express.Router();
 const {
   getEventsRaw,
   getEnrichedCities,
   normalizeEvent,
 } = require('../lib/dataStore');
+
+const BENCHMARKS_FILE = path.join(__dirname, '..', 'data', 'event-price-benchmarks.json');
+
+function loadPriceBenchmarks() {
+  try {
+    return JSON.parse(fs.readFileSync(BENCHMARKS_FILE, 'utf8'));
+  } catch {
+    return null;
+  }
+}
 
 function getUpcomingWeekendBounds() {
   const now = new Date();
@@ -142,6 +154,54 @@ router.get('/cities', (req, res) => {
 router.get('/categories', (req, res) => {
   const categories = [...new Set(getEventsRaw().map((e) => e.category).filter(Boolean))];
   res.json(categories);
+});
+
+// GET /api/events/price-benchmarks — Bubilet 2026 kategori & şehir bazlı ortalama fiyat aralıkları
+router.get('/price-benchmarks', (req, res) => {
+  const benchmarks = loadPriceBenchmarks();
+  if (!benchmarks) {
+    return res.status(404).json({ error: 'BENCHMARKS_NOT_FOUND', message: 'Fiyat referans tablosu bulunamadı.' });
+  }
+
+  const { cityId, category } = req.query;
+  let tier = null;
+  if (cityId) {
+    if (benchmarks.cityTiers?.istanbul?.cities?.includes(cityId)) tier = 'istanbul';
+    else if (benchmarks.cityTiers?.major?.cities?.includes(cityId)) tier = 'major';
+    else tier = 'anatolia';
+  }
+
+  if (category && benchmarks.categories?.[category]) {
+    const cat = benchmarks.categories[category];
+    return res.json({
+      source: benchmarks.source,
+      platformNote: benchmarks.platformNote,
+      currency: benchmarks.currency,
+      updatedAt: benchmarks.updatedAt,
+      category,
+      label: cat.label,
+      cityTier: tier,
+      range: tier ? cat.tiers[tier] : cat.tiers,
+    });
+  }
+
+  if (tier) {
+    const byCategory = {};
+    for (const [k, v] of Object.entries(benchmarks.categories || {})) {
+      byCategory[k] = { label: v.label, ...v.tiers[tier] };
+    }
+    return res.json({
+      source: benchmarks.source,
+      platformNote: benchmarks.platformNote,
+      currency: benchmarks.currency,
+      updatedAt: benchmarks.updatedAt,
+      cityId,
+      cityTier: tier,
+      categories: byCategory,
+    });
+  }
+
+  res.json(benchmarks);
 });
 
 // GET /api/events/:cityId — Şehre veya tura göre etkinlikler

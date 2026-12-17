@@ -1,0 +1,87 @@
+{
+  "version": "2026.1",
+  "currency": "TRY",
+  "updatedAt": "2026-12-17",
+  "source": "Bubilet 2026 kamuya açık kategori fiyat aralıkları",
+  "platformNote": "Obilet ulaşım ve konaklama (otobüs/uçak/otel) platformudur ve doğrudan konser/tiyatro bileti satmaz; etkinlik ortalama fiyat referansları Bubilet 2026 piyasa aralıklarına göre oluşturulmuştur.",
+  "cityTiers": {
+    "istanbul": {
+      "label": "İstanbul",
+      "cities": ["istanbul"]
+    },
+    "major": {
+      "label": "Büyükşehirler",
+      "cities": ["ankara", "izmir", "antalya", "bursa", "mugla", "eskisehir", "adana", "mersin", "gaziantep", "konya", "kocaeli", "kayseri", "samsun", "trabzon"]
+    },
+    "anatolia": {
+      "label": "Anadolu İlleri",
+      "cities": ["*"]
+    }
+  },
+  "categories": {
+    "concert": {
+      "label": "Konser",
+      "tiers": {
+        "istanbul": { "min": 650, "avg": 1450, "max": 3800 },
+        "major":    { "min": 500, "avg": 1100, "max": 2800 },
+        "anatolia": { "min": 400, "avg": 850,  "max": 2000 }
+      }
+    },
+    "performance": {
+      "label": "Tiyatro & Gösteri",
+      "tiers": {
+        "istanbul": { "min": 350, "avg": 750, "max": 1500 },
+        "major":    { "min": 300, "avg": 600, "max": 1200 },
+        "anatolia": { "min": 250, "avg": 450, "max": 900 }
+      }
+    },
+    "comedy": {
+      "label": "Stand-up & Komedi",
+      "tiers": {
+        "istanbul": { "min": 450, "avg": 900, "max": 1600 },
+        "major":    { "min": 400, "avg": 750, "max": 1300 },
+        "anatolia": { "min": 350, "avg": 600, "max": 1000 }
+      }
+    },
+    "workshop": {
+      "label": "Atölye (Workshop)",
+      "tiers": {
+        "istanbul": { "min": 500, "avg": 1100, "max": 2200 },
+        "major":    { "min": 400, "avg": 900,  "max": 1800 },
+        "anatolia": { "min": 350, "avg": 700,  "max": 1400 }
+      }
+    },
+    "festival": {
+      "label": "Festival",
+      "tiers": {
+        "istanbul": { "min": 750, "avg": 1850, "max": 4200 },
+        "major":    { "min": 600, "avg": 1450, "max": 3500 },
+        "anatolia": { "min": 500, "avg": 1050, "max": 2500 }
+      }
+    },
+    "exhibition": {
+      "label": "Sergi",
+      "tiers": {
+        "istanbul": { "min": 250, "avg": 450, "max": 900 },
+        "major":    { "min": 200, "avg": 350, "max": 700 },
+        "anatolia": { "min": 150, "avg": 250, "max": 500 }
+      }
+    },
+    "sports": {
+      "label": "Spor Etkinliği",
+      "tiers": {
+        "istanbul": { "min": 350, "avg": 950, "max": 2500 },
+        "major":    { "min": 250, "avg": 700, "max": 1800 },
+        "anatolia": { "min": 200, "avg": 500, "max": 1200 }
+      }
+    },
+    "cinema": {
+      "label": "Sinema & Özel Gösterim",
+      "tiers": {
+        "istanbul": { "min": 250, "avg": 400, "max": 650 },
+        "major":    { "min": 200, "avg": 320, "max": 550 },
+        "anatolia": { "min": 180, "avg": 260, "max": 450 }
+      }
+    }
+  }
+}

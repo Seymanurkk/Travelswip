@@ -265,10 +265,19 @@ function normalizePlace(place) {
     ticketInfo:
       place.ticketInfo ||
       (place.museumCardValid
-        ? 'Müzekart geçerlidir.'
+        ? 'Müzekart geçerlidir (300 TL/yıl).'
         : place.price?.adult
         ? `Yetişkin: ${place.price.adult}`
         : null),
+    phone: place.phone || null,
+    website: place.website || null,
+    osmId: place.osmId || null,
+    osmUrl: place.osmUrl || null,
+    osmAddress: place.osmAddress || null,
+    openingHoursOsm: place.openingHoursOsm || null,
+    historicalInfo: place.historicalInfo || null,
+    wikipediaUrl: place.wikipediaUrl || null,
+    priceSource: place.priceSource || null,
     reservationUrl: place.reservationUrl || null,
     dataSource: place.dataSource || 'local_catalog',
     lastVerifiedAt: place.lastVerifiedAt || null,
@@ -302,6 +311,7 @@ function normalizeEvent(event) {
     district,
     googleMapsUrl,
     ticketUrl: event.ticketUrl || event.reservationUrl || null,
+    priceBenchmark: event.priceBenchmark || null,
     source: event.source || event.organizer || 'Doğrulanmamış katalog kaydı',
     lastUpdatedAt: event.lastUpdatedAt || null,
     verificationStatus,

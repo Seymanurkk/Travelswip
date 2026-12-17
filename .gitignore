@@ -9,5 +9,7 @@ dist/
 server/ai/.embeddings-cache.json
 server/data/image-generation-log.json
 server/data/users.json
+server/data/.osm-turkey-cache.json
+server/data/.wiki-tr-cache.json
 server/storage/generated-places/*.tmp
 
